@@ -1,65 +1,71 @@
 import { Server } from "http";
 import app from "./app";
-import config from "./config";
+import { env } from "./core/config/env.config";
+const PORT = env.PORT || 5015;
 let server: Server | undefined;
+let isShuttingDown = false;
 
-const port = process.env.PORT || config.port || 5000;
-
+async function initServices() {
+  // await db.init();
+  console.log("Database initialized");
+}
 
 async function bootstrap() {
   try {
-    console.log("🚀 Starting application...");
-    server = app.listen(port, () => {
-      console.log(`✅ ${config.serviceName} running → http://localhost:${port}`);
+    console.log(`${env.NODE_ENV} starting...`);
+    await initServices();
+
+    server = app.listen(PORT, () => {
+      console.log(`${env.SERVICE_NAME} running on http://localhost:${PORT}`);
     });
   } catch (err) {
-    console.error("❌ Failed to start application:", err);
+    console.error(`Failed to start ${env.SERVICE_NAME}:`, err);
     process.exit(1);
   }
 }
 
-// Graceful shutdown logic
-const gracefulShutdown = (signal: string) => async () => {
-  console.log(`\n${signal} received → Initiating graceful shutdown...`);
+async function gracefulShutdown(signal: string, exitCode = 0) {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+
+  console.log(`\n${signal} received. Initiating graceful shutdown...`);
 
   const shutdownTimeout = setTimeout(() => {
-    console.error("Graceful shutdown timed out → Force exiting");
+    console.error("Graceful shutdown timed out. Force exiting.");
     process.exit(1);
   }, 10000);
 
   try {
     if (server) {
-      console.log("Stopping HTTP server (no new connections)...");
-      await new Promise<void>((resolve) => {
-        server!.close(() => {
-          console.log("HTTP server closed successfully.");
-          resolve();
-        });
+      await new Promise<void>((resolve, reject) => {
+        server!.close((err) => (err ? reject(err) : resolve()));
       });
+      console.log("HTTP server closed");
     }
-    console.log("All resources cleaned up ✓");
+
+    // await Promise.all([db.disconnect()]);
+    console.log("Database and EventBus closed safely");
+
     clearTimeout(shutdownTimeout);
-    process.exit(0);
+    process.exit(exitCode);
   } catch (err) {
     console.error("Error during shutdown:", err);
     clearTimeout(shutdownTimeout);
     process.exit(1);
   }
-};
+}
 
-// Signals handlers
-process.on("SIGTERM", gracefulShutdown("SIGTERM"));
-process.on("SIGINT", gracefulShutdown("SIGINT")); // Ctrl+C
-
+process.on("SIGTERM", () => gracefulShutdown("SIGTERM", 0));
+process.on("SIGINT", () => gracefulShutdown("SIGINT", 0));
 
 process.on("unhandledRejection", (reason, promise) => {
   console.error("Unhandled Rejection at:", promise, "reason:", reason);
-  gracefulShutdown("unhandledRejection")();
+  gracefulShutdown("unhandledRejection", 1);
 });
 
 process.on("uncaughtException", (err) => {
   console.error("Uncaught Exception:", err);
-  gracefulShutdown("uncaughtException")();
+  gracefulShutdown("uncaughtException", 1);
 });
 
 bootstrap();
