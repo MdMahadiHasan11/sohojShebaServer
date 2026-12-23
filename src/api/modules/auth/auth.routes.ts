@@ -1,12 +1,11 @@
 import { Router } from "express";
 import auth from "../../middlewares/auth";
 import { AuthController } from "./auth.controller";
-// import { UserRole } from "../../../generated/prisma/enums";
-import { UserRole } from "@prisma/client";
 import { NextFunction, Request, Response } from "express";
 import passport from "passport";
-import config from "../../../config";
 import { authLimiter } from "../../middlewares/rateLimiter";
+import { env } from "../../../core/config/env.config";
+import { UserRole } from "@prisma/client";
 
 const router: Router = Router();
 
@@ -19,8 +18,6 @@ router.get(
 
     passport.authenticate("google", {
       scope: ["email", "profile"],
-      // prompt: "select_account",
-      // prompt: "consent",
       state: redirect as string,
     })(req, res, next);
   },
@@ -28,8 +25,8 @@ router.get(
 router.get(
   "/google/callback",
   passport.authenticate("google", {
-    session: false, // 🔥 VERY IMPORTANT
-    failureRedirect: `${config.frontendUrl}/login?error=Google login failed`,
+    session: false,
+    failureRedirect: `${env.FRONTEND_URL}/login?error=Google login failed`,
   }),
   AuthController.googleCallBack,
 );

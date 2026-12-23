@@ -1,10 +1,9 @@
 import { Router } from "express";
-// import { UserRole } from "../../../generated/prisma/enums";
 import auth from "../../middlewares/auth";
-import validateRequest from "../../middlewares/validateRequest";
 import { AdminController } from "./admin.controller";
 import { adminValidationSchemas } from "./admin.validations";
 import { UserRole } from "@prisma/client";
+import validateRequest from "../../middlewares/validateRequest";
 
 const router: Router = Router();
 

@@ -1,11 +1,8 @@
 import httpStatus from "http-status";
 import { v4 as uuidv4 } from "uuid";
-import { IAuthUser } from "../../types/common";
-import { stripe, stripeInitiatePayment } from "../../helper/stripe";
-import { IPaginationOptions } from "../../types/pagination";
 import { paginationHelper } from "../../helper/paginationHelper";
 import ApiError from "../../errors/ApiError";
-import prisma from "../../../shared/prisma";
+
 import {
   AppointmentStatus,
   PaymentGateway,
@@ -13,9 +10,12 @@ import {
   Prisma,
   UserRole,
 } from "@prisma/client";
-// import { ISSLCommerz } from "../sslCommerz/sslCommerz.interface";
 import { sslPaymentInit } from "../sslCommerz/sslCommerz.service";
-import Stripe from "stripe";
+import { IAuthUser } from "../../../core/types/common";
+import db from "../../../core/lib/prisma";
+import { IPaginationOptions } from "../../../core/types/pagination";
+import { stripeInitiatePayment } from "../../helper/stripe";
+
 
 export const createAppointment = async (
   user: IAuthUser,
@@ -26,7 +26,7 @@ export const createAppointment = async (
   },
 ) => {
   // 1. Fetch patient
-  const patient = await prisma.patient.findUniqueOrThrow({
+  const patient = await db.prisma.patient.findUniqueOrThrow({
     where: { email: user?.email },
     select: {
       id: true,
@@ -38,7 +38,7 @@ export const createAppointment = async (
   });
 
   // 2. Fetch doctor
-  const doctor = await prisma.doctor.findUniqueOrThrow({
+  const doctor = await db.prisma.doctor.findUniqueOrThrow({
     where: {
       id: payload.doctorId,
       isDeleted: false,
@@ -51,7 +51,7 @@ export const createAppointment = async (
   });
 
   // 3. Check schedule slot
-  const slotAvailable = await prisma.doctorSchedules.findFirst({
+  const slotAvailable = await db.prisma.doctorSchedules.findFirst({
     where: {
       doctorId: doctor.id,
       scheduleId: payload.scheduleId,
@@ -67,7 +67,7 @@ export const createAppointment = async (
   }
 
   // 4. Transaction: create appointment + payment + lock slot
-  const result = await prisma.$transaction(async (tx) => {
+  const result = await db.prisma.$transaction(async (tx) => {
     const appointment = await tx.appointment.create({
       data: {
         patientId: patient.id,
@@ -217,7 +217,7 @@ const getMyAppointment = async (
   const whereConditions: Prisma.AppointmentWhereInput =
     andConditions.length > 0 ? { AND: andConditions } : {};
 
-  const result = await prisma.appointment.findMany({
+  const result = await db.prisma.appointment.findMany({
     where: whereConditions,
     skip,
     take: limit,
@@ -260,7 +260,7 @@ const getMyAppointment = async (
           },
   });
 
-  const total = await prisma.appointment.count({
+  const total = await db.prisma.appointment.count({
     where: whereConditions,
   });
 
@@ -281,7 +281,7 @@ const updateAppointmentStatus = async (
   status: AppointmentStatus,
   user: IAuthUser,
 ) => {
-  const appointmentData = await prisma.appointment.findUniqueOrThrow({
+  const appointmentData = await db.prisma.appointment.findUniqueOrThrow({
     where: {
       id: appointmentId,
     },
@@ -298,7 +298,7 @@ const updateAppointmentStatus = async (
       );
   }
 
-  return await prisma.appointment.update({
+  return await db.prisma.appointment.update({
     where: {
       id: appointmentId,
     },
@@ -308,7 +308,7 @@ const updateAppointmentStatus = async (
   });
 };
 const getMyAppointmentById = async (appointmentId: string) => {
-  const appointmentData = await prisma.appointment.findUniqueOrThrow({
+  const appointmentData = await db.prisma.appointment.findUniqueOrThrow({
     where: {
       id: appointmentId,
     },
@@ -368,7 +368,7 @@ const getAllFromDB = async (filters: any, options: IPaginationOptions) => {
   const whereConditions: Prisma.AppointmentWhereInput =
     andConditions.length > 0 ? { AND: andConditions } : {};
 
-  const result = await prisma.appointment.findMany({
+  const result = await db.prisma.appointment.findMany({
     where: whereConditions,
     skip,
     take: limit,
@@ -395,7 +395,7 @@ const getAllFromDB = async (filters: any, options: IPaginationOptions) => {
       payment: true,
     },
   });
-  const total = await prisma.appointment.count({
+  const total = await db.prisma.appointment.count({
     where: whereConditions,
   });
 
@@ -412,7 +412,7 @@ const getAllFromDB = async (filters: any, options: IPaginationOptions) => {
 const cancelUnpaidAppointments = async () => {
   const thirtyMinAgo = new Date(Date.now() - 2 * 60 * 1000);
 
-  const unPaidAppointments = await prisma.appointment.findMany({
+  const unPaidAppointments = await db.prisma.appointment.findMany({
     where: {
       createdAt: {
         lte: thirtyMinAgo,
@@ -430,7 +430,7 @@ const cancelUnpaidAppointments = async () => {
 
   const appointmentIdsToCancel = unPaidAppointments.map((a) => a.id);
 
-  await prisma.$transaction(async (tnx) => {
+  await db.prisma.$transaction(async (tnx) => {
     // 1️⃣ Cancel appointments
     await tnx.appointment.updateMany({
       where: {
@@ -464,7 +464,7 @@ const cancelUnpaidAppointments = async () => {
 };
 
 const createAppointmentWithPayLater = async (user: IAuthUser, payload: any) => {
-  const patientData = await prisma.patient.findUniqueOrThrow({
+  const patientData = await db.prisma.patient.findUniqueOrThrow({
     where: {
       email: user?.email,
     },
@@ -473,7 +473,7 @@ const createAppointmentWithPayLater = async (user: IAuthUser, payload: any) => {
     },
   });
 
-  const doctorData = await prisma.doctor.findUniqueOrThrow({
+  const doctorData = await db.prisma.doctor.findUniqueOrThrow({
     where: {
       id: payload.doctorId,
       isDeleted: false,
@@ -485,7 +485,7 @@ const createAppointmentWithPayLater = async (user: IAuthUser, payload: any) => {
   });
 
   // 3. Check schedule slot
-  const slotAvailable = await prisma.doctorSchedules.findFirst({
+  const slotAvailable = await db.prisma.doctorSchedules.findFirst({
     where: {
       doctorId: doctorData.id,
       scheduleId: payload.scheduleId,
@@ -502,7 +502,7 @@ const createAppointmentWithPayLater = async (user: IAuthUser, payload: any) => {
 
   const videoCallingId = uuidv4();
 
-  const result = await prisma.$transaction(async (tnx) => {
+  const result = await db.prisma.$transaction(async (tnx) => {
     const appointmentData = await tnx.appointment.create({
       data: {
         patientId: patientData.id,
@@ -549,13 +549,13 @@ const initiatePaymentForAppointment = async (
   appointmentId: string,
   user: IAuthUser,
 ) => {
-  const patientData = await prisma.patient.findUniqueOrThrow({
+  const patientData = await db.prisma.patient.findUniqueOrThrow({
     where: {
       email: user?.email,
     },
   });
 
-  const appointment = await prisma.appointment.findUnique({
+  const appointment = await db.prisma.appointment.findUnique({
     where: {
       id: appointmentId,
       patientId: patientData.id,

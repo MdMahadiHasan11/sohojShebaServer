@@ -1,13 +1,14 @@
 import { Request, Response } from "express";
-import catchAsync from "../../shared/catchAsync";
-import sendResponse from "../../shared/sendResponse";
 import { AuthServices } from "./auth.service";
 import httpStatus from "http-status";
-import config from "../../../config";
+
 import ApiError from "../../errors/ApiError";
 import { jwtHelpers } from "../../helper/jwtHelper";
 import { Secret } from "jsonwebtoken";
 import { User } from "@prisma/client";
+import catchAsync from "../../../core/shared/catchAsync";
+import { env } from "../../../core/config/env.config";
+import sendResponse from "../../../core/shared/sendResponse";
 
 const convertExpiresInToMilliseconds = (expiresIn: string): number => {
   const unit = expiresIn.slice(-1);
@@ -29,13 +30,13 @@ const convertExpiresInToMilliseconds = (expiresIn: string): number => {
     case "s":
       return value * 1000;
     default:
-      return 1000 * 60 * 60; // default 1 hour
+      return 1000 * 60 * 60; 
   }
 };
 
 const loginUser = catchAsync(async (req: Request, res: Response) => {
-  const accessTokenExpiresIn = config.jwt.expires_in as string;
-  const refreshTokenExpiresIn = config.jwt.refresh_token_expires_in as string;
+  const accessTokenExpiresIn = env.EXPIRES_IN as string;
+  const refreshTokenExpiresIn = env.REFRESH_TOKEN_EXPIRES_IN as string;
 
   // convert accessTokenExpiresIn to milliseconds
   let accessTokenMaxAge = 0;
@@ -56,7 +57,7 @@ const loginUser = catchAsync(async (req: Request, res: Response) => {
   } else if (accessTokenUnit === "s") {
     accessTokenMaxAge = accessTokenValue * 1000;
   } else {
-    accessTokenMaxAge = 1000 * 60 * 60; // default 1 hour
+    accessTokenMaxAge = 1000 * 60 * 60
   }
 
   // convert refreshTokenExpiresIn to milliseconds
@@ -106,8 +107,8 @@ const loginUser = catchAsync(async (req: Request, res: Response) => {
 });
 
 const googleCallBack = catchAsync(async (req: Request, res: Response) => {
-  const accessTokenExpiresIn = config.jwt.expires_in as string;
-  const refreshTokenExpiresIn = config.jwt.refresh_token_expires_in as string;
+  const accessTokenExpiresIn = env.EXPIRES_IN as string;
+  const refreshTokenExpiresIn = env.REFRESH_TOKEN_EXPIRES_IN as string;
 
   const accessTokenMaxAge =
     convertExpiresInToMilliseconds(accessTokenExpiresIn);
@@ -131,8 +132,8 @@ const googleCallBack = catchAsync(async (req: Request, res: Response) => {
       email: userData.email,
       role: userData.role,
     },
-    config.jwt.jwt_secret as Secret,
-    config.jwt.expires_in as string,
+    env.JWT_SECRET as Secret,
+    env.EXPIRES_IN as string,
   );
 
   const refreshToken = jwtHelpers.generateToken(
@@ -140,8 +141,8 @@ const googleCallBack = catchAsync(async (req: Request, res: Response) => {
       email: userData.email,
       role: userData.role,
     },
-    config.jwt.refresh_token_secret as Secret,
-    config.jwt.refresh_token_expires_in as string,
+    env.REFRESH_TOKEN_SECRET as Secret,
+    env.REFRESH_TOKEN_EXPIRES_IN as string,
   );
   res.cookie("accessToken", accessToken, {
     secure: true,
@@ -156,7 +157,7 @@ const googleCallBack = catchAsync(async (req: Request, res: Response) => {
     maxAge: refreshTokenMaxAge,
   });
 
-  res.redirect(`${config.frontendUrl}/${redirectTo}`);
+  res.redirect(`${env.FRONTEND_URL}/${redirectTo}`);
 });
 
 const refreshToken = catchAsync(async (req: Request, res: Response) => {
@@ -166,8 +167,8 @@ const refreshToken = catchAsync(async (req: Request, res: Response) => {
 
 REFRESH_TOKEN_EXPIRES_IN=1y 
   */
-  const accessTokenExpiresIn = config.jwt.expires_in as string;
-  const refreshTokenExpiresIn = config.jwt.refresh_token_expires_in as string;
+  const accessTokenExpiresIn = env.EXPIRES_IN as string;
+  const refreshTokenExpiresIn = env.REFRESH_TOKEN_EXPIRES_IN as string;
 
   const accessTokenMaxAge =
     convertExpiresInToMilliseconds(accessTokenExpiresIn);

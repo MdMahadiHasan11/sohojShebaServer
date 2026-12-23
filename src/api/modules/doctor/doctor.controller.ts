@@ -1,10 +1,10 @@
 import { Request, Response } from "express";
 import pick from "../../helper/pick";
-import catchAsync from "../../shared/catchAsync";
-import sendResponse from "../../shared/sendResponse";
 import { doctorFilterableFields } from "./doctor.constant";
 import { DoctorService } from "./doctor.service";
 import httpStatus from 'http-status';
+import catchAsync from "../../../core/shared/catchAsync";
+import sendResponse from "../../../core/shared/sendResponse";
 
 const getAllFromDB = catchAsync(async (req: Request, res: Response) => {
     const filters = pick(req.query, doctorFilterableFields);
@@ -84,28 +84,6 @@ const softDelete = catchAsync(async (req: Request, res: Response) => {
     });
 });
 
-const getAiSuggestion = catchAsync(async (req: Request, res: Response) => {
-    const { symptoms } = req.body;
-
-    // Basic validation
-    if (!symptoms || typeof symptoms !== 'string' || symptoms.trim().length < 5) {
-        return res.status(httpStatus.BAD_REQUEST).json({
-            success: false,
-            message: 'Please provide valid symptoms for doctor suggestion (minimum 5 characters).',
-        });
-    }
-
-    const result = await DoctorService.getAISuggestion({ symptoms: symptoms.trim() });
-
-    sendResponse(res, {
-        statusCode: httpStatus.OK,
-        success: true,
-        message: 'AI doctor suggestions retrieved successfully',
-        data: result,
-    });
-});
-
-
 
 export const DoctorController = {
   updateIntoDB,
@@ -114,5 +92,4 @@ export const DoctorController = {
     getPatientsAvailableSchedule,
     deleteFromDB,
     softDelete,
-    getAiSuggestion,
 };

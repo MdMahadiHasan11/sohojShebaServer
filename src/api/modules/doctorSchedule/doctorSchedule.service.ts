@@ -1,13 +1,11 @@
 import { Prisma } from "@prisma/client";
 import ApiError from "../../errors/ApiError";
 import { paginationHelper } from "../../helper/paginationHelper";
-// import { prisma } from "../../shared/prisma";
 import httpStatus from "http-status";
-import prisma from "../../../shared/prisma";
-import { IAuthUser } from "../../types/common";
-import { IPaginationOptions } from "../../types/pagination";
-import { DateTimeUtils } from "../../utils/common/date-time-utils";
 import { IDoctorScheduleFilterRequest } from "./doctorSchedule.interface";
+import db from "../../../core/lib/prisma";
+import { IPaginationOptions } from "../../../core/types/pagination";
+import { IAuthUser } from "../../../core/types/common";
 
 const insertIntoDB = async (
   user: any,
@@ -15,7 +13,7 @@ const insertIntoDB = async (
     scheduleIds: string[];
   },
 ) => {
-  const doctorData = await prisma.doctor.findUniqueOrThrow({
+  const doctorData = await db.prisma.doctor.findUniqueOrThrow({
     where: {
       email: user.email,
     },
@@ -26,7 +24,7 @@ const insertIntoDB = async (
     scheduleId,
   }));
 
-  const result = await prisma.doctorSchedules.createMany({
+  const result = await db.prisma.doctorSchedules.createMany({
     data: doctorScheduleData,
   });
 
@@ -49,7 +47,7 @@ const getMySchedule = async (
   /**
    * Get Doctor ID from logged in user
    */
-  const doctor = await prisma.doctor.findUniqueOrThrow({
+  const doctor = await db.prisma.doctor.findUniqueOrThrow({
     where: {
       email: user?.email,
     },
@@ -154,8 +152,8 @@ const getMySchedule = async (
    */
 
   console.log("ppppppppp");
-  const [result, total] = await prisma.$transaction([
-    prisma.doctorSchedules.findMany({
+  const [result, total] = await db.prisma.$transaction([
+    db.prisma.doctorSchedules.findMany({
       where: whereConditions,
       skip,
       take: limit,
@@ -168,7 +166,7 @@ const getMySchedule = async (
       },
     }),
 
-    prisma.doctorSchedules.count({
+    db.prisma.doctorSchedules.count({
       where: whereConditions,
     }),
   ]);
@@ -187,7 +185,7 @@ const getAllScheduleDate = async (id: string) => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  const schedules = await prisma.doctorSchedules.findMany({
+  const schedules = await db.prisma.doctorSchedules.findMany({
     where: {
       doctorId: id,
       schedule: {
@@ -261,7 +259,7 @@ const getAllSlotByDate = async (id: string, date?: string) => {
     AND: andConditions,
   };
 
-  const result = await prisma.doctorSchedules.findMany({
+  const result = await db.prisma.doctorSchedules.findMany({
     where: whereConditions,
     orderBy: {
       schedule: {
@@ -279,7 +277,7 @@ const getAllSlotByDate = async (id: string, date?: string) => {
     },
   });
 
-  const total = await prisma.doctorSchedules.count({
+  const total = await db.prisma.doctorSchedules.count({
     where: whereConditions,
   });
 
@@ -292,13 +290,13 @@ const getAllSlotByDate = async (id: string, date?: string) => {
 };
 
 const deleteFromDB = async (user: IAuthUser, scheduleId: string) => {
-  const doctorData = await prisma.doctor.findUniqueOrThrow({
+  const doctorData = await db.prisma.doctor.findUniqueOrThrow({
     where: {
       email: user?.email,
     },
   });
 
-  const isBookedSchedule = await prisma.doctorSchedules.findFirst({
+  const isBookedSchedule = await db.prisma.doctorSchedules.findFirst({
     where: {
       doctorId: doctorData.id,
       scheduleId: scheduleId,
@@ -313,7 +311,7 @@ const deleteFromDB = async (user: IAuthUser, scheduleId: string) => {
     );
   }
 
-  const result = await prisma.doctorSchedules.delete({
+  const result = await db.prisma.doctorSchedules.delete({
     where: {
       doctorId_scheduleId: {
         doctorId: doctorData.id,
@@ -414,7 +412,7 @@ const getAllFromDB = async (
 
   const whereConditions: any =
     andConditions.length > 0 ? { AND: andConditions } : {};
-  const result = await prisma.doctorSchedules.findMany({
+  const result = await db.prisma.doctorSchedules.findMany({
     include: {
       // doctor: true,
       schedule: true,
@@ -427,7 +425,7 @@ const getAllFromDB = async (
         ? { schedule: { [options.sortBy]: options.sortOrder } }
         : { schedule: { startDateTime: "asc" } },
   });
-  const total = await prisma.doctorSchedules.count({
+  const total = await db.prisma.doctorSchedules.count({
     where: whereConditions,
   });
 

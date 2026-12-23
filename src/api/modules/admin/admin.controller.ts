@@ -1,10 +1,10 @@
 import { Request, RequestHandler, Response } from "express";
 import httpStatus from "http-status";
 import pick from "../../helper/pick";
-import catchAsync from "../../shared/catchAsync";
-import sendResponse from "../../shared/sendResponse";
 import { adminFilterableFields } from "./admin.constant";
 import { AdminService } from "./admin.service";
+import catchAsync from "../../../core/shared/catchAsync";
+import sendResponse from "../../../core/shared/sendResponse";
 type AdminControllerType = {
   getAllFromDB: RequestHandler;
   getByIdFromDB: RequestHandler;

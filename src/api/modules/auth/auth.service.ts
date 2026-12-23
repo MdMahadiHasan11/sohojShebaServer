@@ -4,14 +4,13 @@ import { Secret } from "jsonwebtoken";
 import { jwtHelpers } from "../../helper/jwtHelper";
 import ApiError from "../../errors/ApiError";
 import httpStatus from "http-status";
-import config from "../../../config";
-// import { UserStatus } from "../../../generated/prisma/enums";
 import emailSender from "./emailSender";
-import prisma from "../../../shared/prisma";
 import { Provider, UserStatus } from "@prisma/client";
+import db from "../../../core/lib/prisma";
+import { env } from "../../../core/config/env.config";
 
 const loginUser = async (payload: { email: string; password: string }) => {
-  const userData = await prisma.user.findUniqueOrThrow({
+  const userData = await db.prisma.user.findUniqueOrThrow({
     where: {
       email: payload.email,
       status: UserStatus.ACTIVE,
@@ -31,8 +30,8 @@ const loginUser = async (payload: { email: string; password: string }) => {
       email: userData.email,
       role: userData.role,
     },
-    config.jwt.jwt_secret as Secret,
-    config.jwt.expires_in as string,
+    env.JWT_SECRET as Secret,
+    env.EXPIRES_IN as string,
   );
 
   const refreshToken = jwtHelpers.generateToken(
@@ -40,8 +39,8 @@ const loginUser = async (payload: { email: string; password: string }) => {
       email: userData.email,
       role: userData.role,
     },
-    config.jwt.refresh_token_secret as Secret,
-    config.jwt.refresh_token_expires_in as string,
+    env.REFRESH_TOKEN_SECRET as Secret,
+    env.REFRESH_TOKEN_EXPIRES_IN as string,
   );
 
   return {
@@ -56,13 +55,13 @@ const refreshToken = async (token: string) => {
   try {
     decodedData = jwtHelpers.verifyToken(
       token,
-      config.jwt.refresh_token_secret as Secret,
+      env.REFRESH_TOKEN_SECRET as Secret,
     );
   } catch (err) {
     throw new Error("You are not authorized!");
   }
 
-  const userData = await prisma.user.findUniqueOrThrow({
+  const userData = await db.prisma.user.findUniqueOrThrow({
     where: {
       email: decodedData.email,
       status: UserStatus.ACTIVE,
@@ -74,8 +73,8 @@ const refreshToken = async (token: string) => {
       email: userData.email,
       role: userData.role,
     },
-    config.jwt.jwt_secret as Secret,
-    config.jwt.expires_in as string,
+    env.JWT_SECRET as Secret,
+    env.EXPIRES_IN as string,
   );
 
   const refreshToken = jwtHelpers.generateToken(
@@ -83,8 +82,8 @@ const refreshToken = async (token: string) => {
       email: userData.email,
       role: userData.role,
     },
-    config.jwt.refresh_token_secret as Secret,
-    config.jwt.refresh_token_expires_in as string,
+    env.REFRESH_TOKEN_SECRET as Secret,
+    env.REFRESH_TOKEN_EXPIRES_IN as string,
   );
 
   return {
@@ -96,7 +95,7 @@ const refreshToken = async (token: string) => {
 
 const changePassword = async (user: any, payload: any) => {
   console.log(payload);
-  const userData = await prisma.user.findUniqueOrThrow({
+  const userData = await db.prisma.user.findUniqueOrThrow({
     where: {
       email: user.email,
       status: UserStatus.ACTIVE,
@@ -118,10 +117,10 @@ const changePassword = async (user: any, payload: any) => {
 
   const hashedPassword: string = await bcrypt.hash(
     payload.newPassword,
-    Number(config.salt_round),
+    Number(env.SALT_ROUND),
   );
 
-  await prisma.user.update({
+  await db.prisma.user.update({
     where: {
       email: userData.email,
     },
@@ -137,7 +136,7 @@ const changePassword = async (user: any, payload: any) => {
 };
 
 const forgotPassword = async (payload: { email: string }) => {
-  const userData = await prisma.user.findUniqueOrThrow({
+  const userData = await db.prisma.user.findUniqueOrThrow({
     where: {
       email: payload.email,
       status: UserStatus.ACTIVE,
@@ -146,12 +145,12 @@ const forgotPassword = async (payload: { email: string }) => {
 
   const resetPassToken = jwtHelpers.generateToken(
     { email: userData.email, userId: userData.id, role: userData.role },
-    config.jwt.reset_pass_secret as Secret,
-    config.jwt.reset_pass_token_expires_in as string,
+    env.RESET_PASS_TOKEN as Secret,
+    env.RESET_PASS_TOKEN_EXPIRES_IN as string,
   );
 
   const resetPassLink =
-    config.reset_pass_link +
+    env.RESET_PASS_LINK +
     `?email=${encodeURIComponent(userData.email)}&token=${resetPassToken}`;
 
   await emailSender(
@@ -244,7 +243,7 @@ const resetPassword = async (
   if (token) {
     const decodedToken = jwtHelpers.verifyToken(
       token,
-      config.jwt.reset_pass_secret as Secret,
+      env.RESET_PASS_TOKEN as Secret,
     );
 
     if (!decodedToken) {
@@ -267,7 +266,7 @@ const resetPassword = async (
   // Case 2: Authenticated user with needPasswordChange (newly created admin/doctor)
   else if (user && user.email) {
     console.log({ user }, "needpassworchange");
-    const authenticatedUser = await prisma.user.findUniqueOrThrow({
+    const authenticatedUser = await db.prisma.user.findUniqueOrThrow({
       where: {
         email: user.email,
         status: UserStatus.ACTIVE,
@@ -293,11 +292,11 @@ const resetPassword = async (
   // hash password
   const password = await bcrypt.hash(
     payload.password,
-    Number(config.salt_round),
+    Number(env.SALT_ROUND),
   );
 
   // update into database
-  await prisma.user.update({
+  await db.prisma.user.update({
     where: {
       email: userEmail,
     },
@@ -312,10 +311,10 @@ const getMe = async (user: any) => {
   const accessToken = user.accessToken;
   const decodedData = jwtHelpers.verifyToken(
     accessToken,
-    config.jwt.jwt_secret as Secret,
+    env.JWT_SECRET as Secret,
   );
 
-  const userData = await prisma.user.findUniqueOrThrow({
+  const userData = await db.prisma.user.findUniqueOrThrow({
     where: {
       email: decodedData.email,
       status: UserStatus.ACTIVE,
@@ -387,7 +386,7 @@ const getMe = async (user: any) => {
 };
 
 const setPassword = async (user: any, newPassword: string) => {
-  const isExistingUser = await prisma.user.findUniqueOrThrow({
+  const isExistingUser = await db.prisma.user.findUniqueOrThrow({
     where: {
       email: user.email,
     },
@@ -411,7 +410,7 @@ const setPassword = async (user: any, newPassword: string) => {
 
   const hashedPassword: string = await bcrypt.hash(
     newPassword,
-    Number(config.salt_round),
+    Number(env.SALT_ROUND),
   );
 
   const providerData = {
@@ -420,7 +419,7 @@ const setPassword = async (user: any, newPassword: string) => {
     providerId: isExistingUser.email,
   };
 
-  const result = await prisma.$transaction(async (tx) => {
+  const result = await db.prisma.$transaction(async (tx) => {
 
     await tx.user.update({
       where: { email: isExistingUser.email },

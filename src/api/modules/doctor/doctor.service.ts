@@ -1,12 +1,10 @@
 import { Doctor, Prisma, UserStatus } from "@prisma/client";
 import { paginationHelper } from "../../helper/paginationHelper";
-// import { prisma } from "../../../shared/prisma";
-import prisma from "../../../shared/prisma";
-import { askOpenRouter } from "../../helper/openRouterClient";
-import { IPaginationOptions } from "../../types/pagination";
 import { doctorSearchableFields } from "./doctor.constant";
 import { IDoctorFilterRequest, IDoctorUpdate } from "./doctor.interface";
 import { IFilterRequest } from "../schedule/schedule.interface";
+import { IPaginationOptions } from "../../../core/types/pagination";
+import db from "../../../core/lib/prisma";
 
 const getAllFromDB = async (
   filters: IDoctorFilterRequest,
@@ -28,10 +26,7 @@ const getAllFromDB = async (
     });
   }
 
-  // doctor > doctorSpecialties > specialties -> title
-  // Handle multiple specialties: ?specialties=Cardiology&specialties=Neurology
   if (specialties && specialties.length > 0) {
-    // Convert to array if single string
     const specialtiesArray = Array.isArray(specialties)
       ? specialties
       : [specialties];
@@ -66,7 +61,7 @@ const getAllFromDB = async (
   const whereConditions: Prisma.DoctorWhereInput =
     andConditions.length > 0 ? { AND: andConditions } : {};
 
-  const result = await prisma.doctor.findMany({
+  const result = await db.prisma.doctor.findMany({
     where: whereConditions,
     skip,
     take: limit,
@@ -100,9 +95,7 @@ const getAllFromDB = async (
     },
   });
 
-  // console.log(result[0].doctorSpecialties);
-
-  const total = await prisma.doctor.count({
+  const total = await db.prisma.doctor.count({
     where: whereConditions,
   });
 
@@ -117,7 +110,7 @@ const getAllFromDB = async (
 };
 
 const getByIdFromDB = async (id: string): Promise<Doctor | null> => {
-  const result = await prisma.doctor.findUnique({
+  const result = await db.prisma.doctor.findUnique({
     where: {
       id,
       isDeleted: false,
@@ -180,7 +173,7 @@ const getPatientsAvailableSchedule = async (
       scheduleConditions.length > 0 ? { AND: scheduleConditions } : undefined,
   };
 
-  const patientSchedule = await prisma.doctorSchedules.findMany({
+  const patientSchedule = await db.prisma.doctorSchedules.findMany({
     where: whereConditions,
     skip,
     take: limit,
@@ -188,7 +181,7 @@ const getPatientsAvailableSchedule = async (
     include: { schedule: true },
   });
 
-  const total = await prisma.doctorSchedules.count({
+  const total = await db.prisma.doctorSchedules.count({
     where: whereConditions,
   });
 
@@ -201,14 +194,14 @@ const getPatientsAvailableSchedule = async (
 const updateIntoDB = async (id: string, payload: IDoctorUpdate) => {
   const { specialties, removeSpecialties, ...doctorData } = payload;
 
-  const doctorInfo = await prisma.doctor.findUniqueOrThrow({
+  const doctorInfo = await db.prisma.doctor.findUniqueOrThrow({
     where: {
       id,
       isDeleted: false,
     },
   });
 
-  await prisma.$transaction(async (transactionClient) => {
+  await db.prisma.$transaction(async (transactionClient) => {
     // Step 1: Update doctor basic data
     if (Object.keys(doctorData).length > 0) {
       await transactionClient.doctor.update({
@@ -320,7 +313,7 @@ const updateIntoDB = async (id: string, payload: IDoctorUpdate) => {
   });
 
   // Step 4: Return updated doctor with specialties
-  const result = await prisma.doctor.findUnique({
+  const result = await db.prisma.doctor.findUnique({
     where: {
       id: doctorInfo.id,
     },
@@ -337,7 +330,7 @@ const updateIntoDB = async (id: string, payload: IDoctorUpdate) => {
 };
 
 const deleteFromDB = async (id: string): Promise<Doctor> => {
-  return await prisma.$transaction(async (transactionClient) => {
+  return await db.prisma.$transaction(async (transactionClient) => {
     const deleteDoctor = await transactionClient.doctor.delete({
       where: {
         id,
@@ -355,7 +348,7 @@ const deleteFromDB = async (id: string): Promise<Doctor> => {
 };
 
 const softDelete = async (id: string): Promise<Doctor> => {
-  return await prisma.$transaction(async (transactionClient) => {
+  return await db.prisma.$transaction(async (transactionClient) => {
     const deleteDoctor = await transactionClient.doctor.update({
       where: { id },
       data: {
@@ -378,151 +371,6 @@ const softDelete = async (id: string): Promise<Doctor> => {
 
 type PatientInput = {
   symptoms: string;
-};
-
-const getAISuggestion = async (input: PatientInput) => {
-  // Fetch all active doctors with their specialties and ratings
-  const doctors = await prisma.doctor.findMany({
-    where: { isDeleted: false },
-    include: {
-      doctorSpecialties: {
-        include: { specialities: true },
-      },
-      review: { select: { rating: true } },
-    },
-  });
-
-  if (doctors.length === 0) {
-    return [];
-  }
-
-  // Transform doctors data to include calculated average ratings and all specialties
-  const doctorsWithRatings = doctors.map((doctor: any) => {
-    const allSpecialties = doctor.doctorSpecialties
-      .map((ds: any) => ds.specialities?.title)
-      .filter(Boolean);
-
-    return {
-      id: doctor.id,
-      name: doctor.name,
-      email: doctor.email,
-      profilePhoto: doctor.profilePhoto,
-      contactNumber: doctor.contactNumber,
-      address: doctor.address,
-      registrationNumber: doctor.registrationNumber,
-      experience: doctor.experience,
-      gender: doctor.gender,
-      appointmentFee: doctor.appointmentFee,
-      qualification: doctor.qualification,
-      currentWorkingPlace: doctor.currentWorkingPlace,
-      designation: doctor.designation,
-      averageRating:
-        doctor.review && doctor.review.length > 0
-          ? doctor.review.reduce((sum: number, r: any) => sum + r.rating, 0) /
-            doctor.review.length
-          : 0,
-      specialties: allSpecialties, // Array of all specialties
-      primarySpecialty: allSpecialties[0] || "General", // For backward compatibility
-    };
-  });
-
-  const systemMessage = {
-    role: "system",
-    content:
-      "You are an expert medical recommendation assistant. Analyze patient symptoms and match them to the most appropriate medical specialty, then recommend suitable doctors. Be very precise in specialty matching - for example: headaches/brain issues → Neurology, chest pain/heart issues → Cardiology, kidney issues → Nephrology, etc.",
-  };
-
-  const userMessage = {
-    role: "user",
-    content: `
-Patient Symptoms: ${input.symptoms}
-
-Available Doctors (JSON):
-${JSON.stringify(doctorsWithRatings, null, 2)}
-
-CRITICAL INSTRUCTIONS:
-1. Carefully analyze the symptoms: "${input.symptoms}"
-2. Determine the MOST RELEVANT medical specialty for these specific symptoms
-3. Match ALL doctors whose specialties array contains the relevant specialty
-4. A doctor may have multiple specialties - check ALL of them in the "specialties" array
-5. Return ALL doctors that have a matching specialty (e.g., if 2 doctors have Neurology, return both)
-6. When returning results, include ALL specialties for each doctor, with the MOST RELEVANT specialty FIRST in the array
-   Example: If doctor has ["Nephrology", "Neurology"] and symptoms are "headache", return "specialties": ["Neurology", "Nephrology"]
-7. Prioritize by: Best specialty match > Highest rating > Most experience
-8. Return up to 10 doctors maximum (return ALL matching doctors if less than 10)
-9. Return ONLY a valid JSON array with these EXACT keys for each doctor:
-   - id, name, specialties (array with MATCHED specialty first), experience, averageRating, 
-     appointmentFee, qualification, designation, currentWorkingPlace, profilePhoto
-
-Example format:
-[
-  {
-    "id": "doctor-id-1",
-    "name": "Dr. Name 1",
-    "specialties": ["Neurology", "Nephrology"],
-    "experience": 5,
-    "averageRating": 4.5,
-    "appointmentFee": 2000,
-    "qualification": "MBBS, MD",
-    "designation": "Consultant",
-    "currentWorkingPlace": "Hospital",
-    "profilePhoto": "url or null"
-  },
-  {
-    "id": "doctor-id-2",
-    "name": "Dr. Name 2",
-    "specialties": ["Neurology"],
-    "experience": 8,
-    "averageRating": 4.8,
-    "appointmentFee": 2500,
-    "qualification": "MBBS, MD, DM",
-    "designation": "Senior Consultant",
-    "currentWorkingPlace": "Medical Center",
-    "profilePhoto": "url or null"
-  }
-]
-
-RESPOND WITH ONLY THE JSON ARRAY - NO EXPLANATIONS, NO MARKDOWN, NO EXTRA TEXT.
-`,
-  };
-
-  try {
-    const response = await askOpenRouter([systemMessage, userMessage]);
-
-    // Clean the response to extract JSON
-    const cleanedJson = response
-      .replace(/```(?:json)?\s*/g, "") // remove ``` or ```json
-      .replace(/```$/g, "") // remove ending ```
-      .trim();
-
-    const suggestedDoctors = JSON.parse(cleanedJson);
-
-    // Validate that response is an array
-    if (!Array.isArray(suggestedDoctors)) {
-      console.error("AI response is not an array:", suggestedDoctors);
-      return [];
-    }
-
-    return suggestedDoctors;
-  } catch (error) {
-    console.error("Error parsing AI suggestion response:", error);
-    // Fallback: return top-rated doctors with proper format
-    return doctorsWithRatings
-      .sort((a: any, b: any) => b.averageRating - a.averageRating)
-      .slice(0, 5)
-      .map((doctor: any) => ({
-        id: doctor.id,
-        name: doctor.name,
-        specialty: doctor.primarySpecialty,
-        experience: doctor.experience,
-        averageRating: doctor.averageRating,
-        appointmentFee: doctor.appointmentFee,
-        qualification: doctor.qualification,
-        designation: doctor.designation,
-        currentWorkingPlace: doctor.currentWorkingPlace,
-        profilePhoto: doctor.profilePhoto,
-      }));
-  }
 };
 
 const getAllPublic = async (
@@ -582,7 +430,7 @@ const getAllPublic = async (
   const whereConditions: Prisma.DoctorWhereInput =
     andConditions.length > 0 ? { AND: andConditions } : {};
 
-  const result = await prisma.doctor.findMany({
+  const result = await db.prisma.doctor.findMany({
     where: whereConditions,
     skip,
     take: limit,
@@ -628,7 +476,7 @@ const getAllPublic = async (
     },
   });
 
-  const total = await prisma.doctor.count({
+  const total = await db.prisma.doctor.count({
     where: whereConditions,
   });
 
@@ -649,6 +497,5 @@ export const DoctorService = {
   getByIdFromDB,
   deleteFromDB,
   softDelete,
-  getAISuggestion,
   getAllPublic,
 };
