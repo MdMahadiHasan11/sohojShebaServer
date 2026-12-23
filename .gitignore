@@ -1,13 +1,19 @@
-node_modules
+node_modules/
 dist/
-.env*
+.vercel/
+
+# Environment files
 .env
-/src/generated/prisma
+.env.*
+!.env.example
 
-/src/generated/prisma
-/generated/prisma
-.vercel
+# Generated Prisma clients
+/src/generated/prisma/
+/generated/prisma/
 
+# Uploads
 uploads/*
 !uploads/.gitkeep
+
+# Logs
 *.log

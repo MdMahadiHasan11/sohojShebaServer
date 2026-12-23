@@ -28,9 +28,7 @@ export const env = cleanEnv(process.env, {
   PORT: num({ default: 5010 }),
   SERVICE_NAME: str({ default: "SohojSeba" }),
   DATABASE_URL: url(),
-  REDIS_URL: url(),
   FRONTEND_URL: url({ default: "http://localhost:3000" }),
-  // ALLOWED_ORIGINS: str({ default: "" }),
 
   // Auth & Security
   SALT_ROUND: num({ default: 10 }),
@@ -43,7 +41,6 @@ export const env = cleanEnv(process.env, {
   RESET_PASS_LINK: str({ default: "" }),
 
   // AI / Payments
-  OPENROUTER_API_KEY: str({ default: "" }),
   STRIPE_SECRET_KEY: str({ default: "" }),
   STRIPE_WEBHOOK_SECRET: str({ default: "" }),
 
