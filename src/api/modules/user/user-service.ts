@@ -8,14 +8,13 @@ import {
 } from "@prisma/client";
 import * as bcrypt from "bcryptjs";
 import { Request } from "express";
-import config from "../../../config";
 import { fileUploader } from "../../helper/fileUploader";
-// import { prisma } from '../../shared/prisma';
-import prisma from "../../../shared/prisma";
-import { paginationHelper } from "../../helper/paginationHelper";
-import { IAuthUser } from "../../types/common";
-import { IPaginationOptions } from "../../types/pagination";
 import { userSearchAbleFields } from "./user.constant";
+import { env } from "../../../core/config/env.config";
+import db from "../../../core/lib/prisma";
+import { IPaginationOptions } from "../../../core/types/pagination";
+import { IAuthUser } from "../../../core/types/common";
+import { paginationHelper } from "../../helper/paginationHelper";
 
 const createAdmin = async (req: Request): Promise<Admin> => {
   const file = req.file;
@@ -27,7 +26,7 @@ const createAdmin = async (req: Request): Promise<Admin> => {
 
   const hashedPassword: string = await bcrypt.hash(
     req.body.password,
-    Number(config.salt_round),
+    Number(env.SALT_ROUND),
   );
 
   const userData = {
@@ -36,7 +35,7 @@ const createAdmin = async (req: Request): Promise<Admin> => {
     role: UserRole.ADMIN,
   };
 
-  const result = await prisma.$transaction(async (transactionClient) => {
+  const result = await db.prisma.$transaction(async (transactionClient) => {
     await transactionClient.user.create({
       data: userData,
     });
@@ -61,7 +60,7 @@ const createDoctor = async (req: Request): Promise<Doctor> => {
 
   const hashedPassword: string = await bcrypt.hash(
     req.body.password,
-    Number(config.salt_round),
+    Number(env.SALT_ROUND),
   );
 
   const userData = {
@@ -73,7 +72,7 @@ const createDoctor = async (req: Request): Promise<Doctor> => {
   // Extract specialties from doctor data
   const { specialties, ...doctorData } = req.body.doctor;
 
-  const result = await prisma.$transaction(async (transactionClient) => {
+  const result = await db.prisma.$transaction(async (transactionClient) => {
     // Step 1: Create user
     await transactionClient.user.create({
       data: userData,
@@ -98,7 +97,7 @@ const createDoctor = async (req: Request): Promise<Doctor> => {
         },
       });
 
-      const existingSpecialtyIds = existingSpecialties.map((s) => s.id);
+      const existingSpecialtyIds = existingSpecialties.map((s: any) => s.id);
       const invalidSpecialties = specialties.filter(
         (id) => !existingSpecialtyIds.includes(id),
       );
@@ -151,7 +150,7 @@ const createPatient = async (req: Request): Promise<Patient> => {
 
   const hashedPassword: string = await bcrypt.hash(
     req.body.password,
-    Number(config.salt_round),
+    Number(env.SALT_ROUND),
   );
 
   const userData = {
@@ -160,7 +159,7 @@ const createPatient = async (req: Request): Promise<Patient> => {
     role: UserRole.PATIENT,
   };
 
-  const result = await prisma.$transaction(async (transactionClient) => {
+  const result = await db.prisma.$transaction(async (transactionClient) => {
     await transactionClient.user.create({
       data: {
         ...userData,
@@ -208,7 +207,7 @@ const getAllFromDB = async (params: any, options: IPaginationOptions) => {
   const whereConditions: Prisma.UserWhereInput =
     andConditions.length > 0 ? { AND: andConditions } : {};
 
-  const result = await prisma.user.findMany({
+  const result = await db.prisma.user.findMany({
     where: whereConditions,
     skip,
     take: limit,
@@ -234,7 +233,7 @@ const getAllFromDB = async (params: any, options: IPaginationOptions) => {
     },
   });
 
-  const total = await prisma.user.count({
+  const total = await db.prisma.user.count({
     where: whereConditions,
   });
 
@@ -248,25 +247,28 @@ const getAllFromDB = async (params: any, options: IPaginationOptions) => {
   };
 };
 
-const changeProfileStatus = async (id: string, status: UserRole) => {
-  const userData = await prisma.user.findUniqueOrThrow({
-    where: {
-      id,
+const changeProfileStatus = async (id: string, status: UserStatus) => {
+  await db.prisma.user.findUniqueOrThrow({
+    where: { id },
+  });
+
+  const updatedUser = await db.prisma.user.update({
+    where: { id },
+    data: { status },
+    select: {
+      id: true,
+      email: true,
+      role: true,
+      status: true,
+      updatedAt: true,
     },
   });
 
-  const updateUserStatus = await prisma.user.update({
-    where: {
-      id,
-    },
-    data: status,
-  });
-
-  return updateUserStatus;
+  return updatedUser;
 };
 
 const getMyProfile = async (user: IAuthUser) => {
-  const userInfo = await prisma.user.findUniqueOrThrow({
+  const userInfo = await db.prisma.user.findUniqueOrThrow({
     where: {
       email: user?.email,
       status: UserStatus.ACTIVE,
@@ -283,7 +285,7 @@ const getMyProfile = async (user: IAuthUser) => {
   let profileInfo;
 
   if (userInfo.role === UserRole.SUPER_ADMIN) {
-    profileInfo = await prisma.admin.findUnique({
+    profileInfo = await db.prisma.admin.findUnique({
       where: {
         email: userInfo.email,
       },
@@ -299,7 +301,7 @@ const getMyProfile = async (user: IAuthUser) => {
       },
     });
   } else if (userInfo.role === UserRole.ADMIN) {
-    profileInfo = await prisma.admin.findUnique({
+    profileInfo = await db.prisma.admin.findUnique({
       where: {
         email: userInfo.email,
       },
@@ -315,7 +317,7 @@ const getMyProfile = async (user: IAuthUser) => {
       },
     });
   } else if (userInfo.role === UserRole.DOCTOR) {
-    profileInfo = await prisma.doctor.findUnique({
+    profileInfo = await db.prisma.doctor.findUnique({
       where: {
         email: userInfo.email,
       },
@@ -345,7 +347,7 @@ const getMyProfile = async (user: IAuthUser) => {
       },
     });
   } else if (userInfo.role === UserRole.PATIENT) {
-    profileInfo = await prisma.patient.findUnique({
+    profileInfo = await db.prisma.patient.findUnique({
       where: {
         email: userInfo.email,
       },
@@ -378,7 +380,7 @@ const getMyProfile = async (user: IAuthUser) => {
 };
 
 const updateMyProfie = async (user: IAuthUser, req: Request) => {
-  const userInfo = await prisma.user.findUniqueOrThrow({
+  const userInfo = await db.prisma.user.findUniqueOrThrow({
     where: {
       email: user?.email,
       status: UserStatus.ACTIVE,
@@ -394,14 +396,14 @@ const updateMyProfie = async (user: IAuthUser, req: Request) => {
   let profileInfo;
 
   if (userInfo.role === UserRole.SUPER_ADMIN) {
-    profileInfo = await prisma.admin.update({
+    profileInfo = await db.prisma.admin.update({
       where: {
         email: userInfo.email,
       },
       data: req.body,
     });
   } else if (userInfo.role === UserRole.ADMIN) {
-    profileInfo = await prisma.admin.update({
+    profileInfo = await db.prisma.admin.update({
       where: {
         email: userInfo.email,
       },
@@ -409,14 +411,14 @@ const updateMyProfie = async (user: IAuthUser, req: Request) => {
     });
   } else if (userInfo.role === UserRole.DOCTOR) {
     const data = req.body;
-    profileInfo = await prisma.doctor.update({
+    profileInfo = await db.prisma.doctor.update({
       where: {
         email: userInfo.email,
       },
       data: req.body,
     });
   } else if (userInfo.role === UserRole.PATIENT) {
-    profileInfo = await prisma.patient.update({
+    profileInfo = await db.prisma.patient.update({
       where: {
         email: userInfo.email,
       },

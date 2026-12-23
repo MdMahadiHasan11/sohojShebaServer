@@ -19,7 +19,7 @@ const auth = (...roles: string[]) => {
 
       const verifiedUser = jwtHelpers.verifyToken(
         token,
-        env.JWT_ACCESS_SECRET as Secret,
+        env.JWT_SECRET as Secret,
       );
 
       req.user = verifiedUser;

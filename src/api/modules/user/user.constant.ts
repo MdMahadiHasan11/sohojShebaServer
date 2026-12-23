@@ -1,4 +1,4 @@
-export const userSearchAbleFields: string[] = ["email"]; // only for search term
+export const userSearchAbleFields: string[] = ["email"];
 
 export const userFilterableFields: string[] = [
   "email",
