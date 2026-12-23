@@ -24,15 +24,6 @@ const globalErrorHandler = (
   let message = err.message || "Something went wrong!";
   let errorDetails: any = err;
 
-  // =========================
-  // ✅ Prisma Errors (Comment out if not using Prisma)
-  // =========================
-  // const prismaError = handlePrismaError(err);
-  // if (prismaError) {
-  //   statusCode = prismaError.statusCode;
-  //   message = prismaError.message;
-  //   errorDetails = prismaError.errorDetails;
-  // }
 
   // =========================
   // ✅ Axios Error
