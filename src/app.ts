@@ -5,6 +5,7 @@ import express, { Application, Request, Response } from "express";
 import notFound from "./api/middlewares/notFound";
 import globalErrorHandler from "./api/middlewares/errors/globalErrorHandler";
 import { env } from "./core/config/env.config";
+import router from "./api/routes";
 const app: Application = express();
 
 app.use(cookieParser());
@@ -24,7 +25,7 @@ app.get("/", (_req: Request, res: Response) => {
   });
 });
 
-// app.use("/api/v1", router);
+app.use("/api/v1", router);
 app.use(globalErrorHandler);
 app.use(notFound);
 

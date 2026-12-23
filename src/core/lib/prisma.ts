@@ -52,7 +52,6 @@ export class Database {
   }
 }
 
-// Dev reload-এ নতুন pool/client তৈরি হওয়া ঠেকাতে singleton রাখা হয়েছে
 export const db = globalForDb.db ?? new Database();
 
 if (process.env.NODE_ENV !== "production") {
