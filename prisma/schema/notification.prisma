@@ -30,11 +30,9 @@ model Notification {
 
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
-  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false)
 
   @@index([userId, createdAt(sort: Desc)])
   @@index([userId, isRead])
-  @@index([userId, isRead, deletedAt])
-  @@index([deletedAt])
   @@map("notifications")
 }

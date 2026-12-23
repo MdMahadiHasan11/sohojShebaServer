@@ -1,5 +1,5 @@
 import * as dotenv from "dotenv";
-import { cleanEnv, makeValidator, num, str, url } from "envalid";
+import { cleanEnv, num, str, url } from "envalid";
 import fs from "fs";
 import path from "path";
 
@@ -25,11 +25,14 @@ export const env = cleanEnv(process.env, {
     choices: ["development", "test", "staging", "production"],
     default: "development",
   }),
-  DATABASE_URL: str(),
+  DATABASE_URL: url(),
   PORT: num({ default: 5010 }),
-  SERVICE_NAME:str(),
-  REDIS_URL: str(),
+  SERVICE_NAME: str(),
+  REDIS_URL: url(),
   // ALLOWED_ORIGINS: str(),
+  CLOUDINARY_CLOUD_NAME: str(),
+  CLOUDINARY_API_KEY: str(),
+  CLOUDINARY_API_SECRET: str(),
 });
 
 export type Env = typeof env;

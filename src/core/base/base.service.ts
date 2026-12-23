@@ -7,7 +7,7 @@ export abstract class BaseService {
   protected readonly db = db.prisma;
   protected readonly cache = redisService;
   protected serviceName: string = this.constructor.name;
-  
+
   async getWithCache<T>(
     key: string,
     fetcher: () => Promise<T>,
@@ -19,6 +19,18 @@ export abstract class BaseService {
     const freshData = await fetcher();
     await this.cache.set(key, freshData, { ttl });
     return freshData;
+  }
+
+  protected _handleError(
+    error: unknown,
+    context?: string,
+    metadata?: Record<string, any>,
+  ) {
+    console.error(`[${this.serviceName}] Operation failed`, {
+      err: error,
+      context,
+      ...metadata,
+    });
   }
 
   appError = AppError;

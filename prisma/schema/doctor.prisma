@@ -1,22 +1,22 @@
 model Doctor {
-  id                  String    @id @default(uuid())
-  name                String    @map("name")
-  email               String    @unique @map("email")
-  profilePhoto        String?   @map("profile_photo")
-  contactNumber       String    @map("contact_number")
-  address             String?   @map("address")
-  registrationNumber  String    @map("registration_number")
-  experience          Int       @default(0) @map("experience")
-  gender              Gender    @map("gender")
-  appointmentFee      Int       @map("appointment_fee")
-  qualification       String    @map("qualification")
-  currentWorkingPlace String    @map("current_working_place")
-  designation         String    @map("designation")
-  isDeleted           Boolean   @default(false) @map("is_deleted")
-  averageRating       Float     @default(0.0) @map("average_rating")
-  createdAt           DateTime  @default(now()) @map("created_at")
-  updatedAt           DateTime  @updatedAt @map("updated_at")
-  deletedAt           DateTime? @map("deleted_at")
+  id                  String  @id @default(uuid())
+  name                String  @map("name")
+  email               String  @unique @map("email")
+  profilePhoto        String? @map("profile_photo")
+  contactNumber       String  @map("contact_number")
+  address             String? @map("address")
+  registrationNumber  String  @map("registration_number")
+  experience          Int     @default(0) @map("experience")
+  gender              Gender  @map("gender")
+  appointmentFee      Int     @map("appointment_fee")
+  qualification       String  @map("qualification")
+  currentWorkingPlace String  @map("current_working_place")
+  designation         String  @map("designation")
+  averageRating       Float   @default(0.0) @map("average_rating")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  isDeleted Boolean  @default(false)
 
   user              User                @relation(fields: [email], references: [email], onDelete: Restrict, onUpdate: Cascade)
   doctorSpecialties DoctorSpecialties[]
@@ -27,7 +27,6 @@ model Doctor {
 
   @@index([isDeleted])
   @@index([averageRating])
-  @@index([deletedAt])
   @@map("doctors")
 }
 
@@ -38,28 +37,27 @@ model DoctorSpecialties {
   doctorId String @map("doctor_id")
   doctor   Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade, onUpdate: Cascade)
 
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @updatedAt @map("updated_at")
-  deletedAt DateTime? @map("deleted_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  isDeleted Boolean  @default(false)
 
   @@id([specialitiesId, doctorId])
   @@index([doctorId])
   @@index([specialitiesId])
-  @@index([deletedAt])
   @@map("doctor_specialties")
 }
 
 model Specialties {
-  id        String    @id @default(uuid())
-  title     String    @map("title")
-  icon      String    @map("icon")
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @updatedAt @map("updated_at")
-  deletedAt DateTime? @map("deleted_at")
+  id    String @id @default(uuid())
+  title String @map("title")
+  icon  String @map("icon")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  isDeleted Boolean  @default(false)
 
   doctorSpecialties DoctorSpecialties[]
 
   @@index([title])
-  @@index([deletedAt])
   @@map("specialties")
 }

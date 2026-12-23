@@ -5,33 +5,31 @@ model User {
   role               UserRole   @default(PATIENT)
   status             UserStatus @default(ACTIVE)
   needPasswordChange Boolean    @default(true)
-  isTwoFactorEnabled  Boolean   @default(false)
+  isTwoFactorEnabled Boolean    @default(false)
 
-  emailVerifiedAt    DateTime?
-  passwordChangedAt  DateTime?
-  lastLoginAt        DateTime?
+  emailVerifiedAt   DateTime?
+  passwordChangedAt DateTime?
+  lastLoginAt       DateTime?
 
-  createdAt          DateTime   @default(now())
-  updatedAt          DateTime   @updatedAt
-  deletedAt          DateTime?
+  isDeleted Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
-  admin              Admin?
-  doctor             Doctor?
-  patient            Patient?
-  notifications      Notification[]
-  authProviders      AuthProvider[]
+  admin         Admin?
+  doctor        Doctor?
+  patient       Patient?
+  notifications Notification[]
+  authProviders AuthProvider[]
 
   @@index([status])
   @@index([role, status])
-  @@index([deletedAt])
   @@map("users")
 }
 
-
 model AuthProvider {
-  id     String @id @default(uuid())
+  id    String @id @default(uuid())
   email String
-  user   User   @relation(fields: [email], references: [email], onDelete: Cascade)
+  user  User   @relation(fields: [email], references: [email], onDelete: Cascade)
 
   provider   Provider
   providerId String?
