@@ -36,8 +36,8 @@ export const env = cleanEnv(process.env, {
 
 //
   // Authentication
-  // JWT_ACCESS_SECRET: str(),
-  // JWT_REFRESH_SECRET: str(),
+  JWT_ACCESS_SECRET: str(),
+  JWT_REFRESH_SECRET: str(),
 
   // OTP_EXPIRES_IN: num({ default: 5 }),
   // JWT_EXPIRATION: str({ default: "7d" }),
