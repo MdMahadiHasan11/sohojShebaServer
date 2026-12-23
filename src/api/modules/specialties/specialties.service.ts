@@ -1,9 +1,10 @@
 import { Request } from "express";
 import { Specialties } from "@prisma/client";
 import { fileUploader } from "../../helper/fileUploader";
-import { IPaginationOptions } from "../../types/pagination";
 import { paginationHelper } from "../../helper/paginationHelper";
-import prisma from "../../../shared/prisma";
+import db from "../../../core/lib/prisma";
+import { IPaginationOptions } from "../../../core/types/pagination";
+
 
 const inserIntoDB = async (req: Request) => {
 
@@ -14,7 +15,7 @@ const inserIntoDB = async (req: Request) => {
         req.body.icon = uploadToCloudinary?.secure_url;
     }
 
-    const result = await prisma.specialties.create({
+    const result = await db.prisma.specialties.create({
         data: req.body
     });
 
@@ -24,7 +25,7 @@ const inserIntoDB = async (req: Request) => {
 const getAllFromDB = async (options: IPaginationOptions) => {
     const { limit, page, skip } = paginationHelper.calculatePagination(options);
 
-    const result = await prisma.specialties.findMany({
+    const result = await db.prisma.specialties.findMany({
         skip,
         take: limit,
         orderBy:
@@ -33,7 +34,7 @@ const getAllFromDB = async (options: IPaginationOptions) => {
                 : { createdAt: "desc" },
     });
 
-    const total = await prisma.specialties.count();
+    const total = await db.prisma.specialties.count();
 
     return {
         meta: {
@@ -46,7 +47,7 @@ const getAllFromDB = async (options: IPaginationOptions) => {
 };
 
 const deleteFromDB = async (id: string): Promise<Specialties> => {
-    const result = await prisma.specialties.delete({
+    const result = await db.prisma.specialties.delete({
         where: {
             id,
         },

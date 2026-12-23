@@ -3,8 +3,8 @@
 import axios from "axios";
 import qs from "qs";
 import httpStatus from "http-status";
-import config from "../../../config";
 import ApiError from "../../errors/ApiError";
+import { env } from "../../../core/config/env.config";
 
 export const sslPaymentInit = async (payload: {
   amount: number;
@@ -20,16 +20,16 @@ export const sslPaymentInit = async (payload: {
   };
 }) => {
   const data = {
-    store_id: config.SSL.STORE_ID,
-    store_passwd: config.SSL.STORE_PASS,
+    store_id: env.SSL_STORE_ID,
+    store_passwd: env.SSL_STORE_PASS,
     total_amount: Number(payload.amount).toFixed(2),
     currency: "BDT",
     tran_id: payload.transactionId,
 
-    success_url: `${config.SSL.SSL_SUCCESS_BACKEND_URL}?tran_id=${encodeURIComponent(payload.transactionId)}`,
-    fail_url: `${config.SSL.SSL_FAIL_BACKEND_URL}?tran_id=${encodeURIComponent(payload.transactionId)}`,
-    cancel_url: `${config.SSL.SSL_CANCEL_BACKEND_URL}?tran_id=${encodeURIComponent(payload.transactionId)}`,
-    ipn_url: config.SSL.SSL_IPN_URL,
+    success_url: `${env.SSL_SUCCESS_BACKEND_URL}?tran_id=${encodeURIComponent(payload.transactionId)}`,
+    fail_url: `${env.SSL_FAIL_BACKEND_URL}?tran_id=${encodeURIComponent(payload.transactionId)}`,
+    cancel_url: `${env.SSL_CANCEL_BACKEND_URL}?tran_id=${encodeURIComponent(payload.transactionId)}`,
+    ipn_url: env.SSL_IPN_URL,
     shipping_method: "NO",
     num_of_item: 1,
     product_name: `Appointment with Dr. ${payload.doctorName || "Doctor"}`,
@@ -55,7 +55,7 @@ export const sslPaymentInit = async (payload: {
   try {
     const response = await axios({
       method: "POST",
-      url: config.SSL.SSL_PAYMENT_API,
+      url: env.SSL_PAYMENT_API,
       data: qs.stringify(data),
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
     });
@@ -71,49 +71,18 @@ export const sslPaymentInit = async (payload: {
   }
 };
 
-// export const validateSslPayment = async (tran_id: string) => {
-//   try {
-//     const params = {
-//       tran_id,
-//       store_id: config.SSL.STORE_ID,
-//       store_passwd: config.SSL.STORE_PASS,
-//       format: "json",
-//     };
-
-//     const response = await axios.get(
-//       `${config.SSL.SSL_VALIDATION_API}?${qs.stringify(params)}`,
-//     );
-//     console.log("SSL VALIDATION RESPONSE:", {
-//       tran_id,
-//       fullResponse: response.data,
-//       status: response.data?.status,
-//       msg: response.data?.msg || response.data?.failedreason,
-//     });
-
-//     const { data } = response;
-
-//     if (data.status !== "VALID" && data.status !== "VALIDATED") {
-//       return { valid: false, data };
-//     }
-
-//     return { valid: true, data };
-//   } catch (err: any) {
-//     console.error("SSL validation failed:", err);
-//     return { valid: false, error: err.message };
-//   }
-// };
 export const validateSslPayment = async (val_id: string) => {
   try {
     const params = {
-      val_id, // 🔥 change here
-      store_id: config.SSL.STORE_ID,
-      store_passwd: config.SSL.STORE_PASS,
+      val_id,
+      store_id: env.SSL_STORE_ID,
+      store_passwd:env.SSL_STORE_PASS,
       format: "json",
     };
 
     const response = await axios.get(
-      config.SSL.SSL_VALIDATION_API,
-      { params }   // better than qs stringify
+     env.SSL_VALIDATION_API,
+      { params }   
     );
 
     const data = response.data;
