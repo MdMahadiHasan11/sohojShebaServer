@@ -1,12 +1,11 @@
 import { Request, Response } from "express";
 import httpStatus from "http-status";
 import pick from "../../helper/pick";
-// import catchAsync from "../../shared/catchAsync";
-import sendResponse from "../../shared/sendResponse";
-import { IAuthUser } from "../../types/common";
 import { userService } from "./user-service";
 import { userFilterableFields } from "./user.constant";
 import catchAsync from "../../../core/shared/catchAsync";
+import sendResponse from "../../../core/shared/sendResponse";
+import { IAuthUser } from "../../../core/types/common";
 
 const createAdmin = catchAsync(async (req: Request, res: Response) => {
   const result = await userService.createAdmin(req);
@@ -67,33 +66,29 @@ const changeProfileStatus = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
-const getMyProfile = catchAsync(
-  async (req: Request , res: Response) => {
-    const user = req.user;
-    const result = await userService.getMyProfile(user as IAuthUser);
+const getMyProfile = catchAsync(async (req: Request, res: Response) => {
+  const user = req.user;
+  const result = await userService.getMyProfile(user as IAuthUser);
 
-    sendResponse(res, {
-      statusCode: httpStatus.OK,
-      success: true,
-      message: "My profile data fetched!",
-      data: result,
-    });
-  },
-);
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "My profile data fetched!",
+    data: result,
+  });
+});
 
-const updateMyProfie = catchAsync(
-  async (req: Request , res: Response) => {
-    const user = req.user;
-    const result = await userService.updateMyProfie(user as IAuthUser, req);
+const updateMyProfie = catchAsync(async (req: Request, res: Response) => {
+  const user = req.user;
+  const result = await userService.updateMyProfie(user as IAuthUser, req);
 
-    sendResponse(res, {
-      statusCode: httpStatus.OK,
-      success: true,
-      message: "My profile updated!",
-      data: result,
-    });
-  },
-);
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "My profile updated!",
+    data: result,
+  });
+});
 
 export const userController = {
   createAdmin,
