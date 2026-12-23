@@ -14,5 +14,10 @@ export class UserRoutes extends BaseRoutes<UserController> {
       this.validateRequest(UserValidators.listUsers),
       this.controller.getAllUser,
     );
+    this.router.post(
+      "/create-patient",
+      this.validateRequest(UserValidators.createPatientSchema),
+      this.controller.createPatient,
+    );
   }
 }

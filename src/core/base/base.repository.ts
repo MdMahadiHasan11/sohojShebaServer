@@ -182,7 +182,6 @@ export abstract class BaseRepository<T extends keyof PrismaClient> {
   }
 
   // Pagination
-
   async paginate<U>(
     params: {
       where?: Prisma.Args<PrismaClient[T], "findMany">["where"];

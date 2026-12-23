@@ -33,6 +33,16 @@ export const env = cleanEnv(process.env, {
   CLOUDINARY_CLOUD_NAME: str(),
   CLOUDINARY_API_KEY: str(),
   CLOUDINARY_API_SECRET: str(),
+
+//
+  // Authentication
+  JWT_ACCESS_SECRET: str(),
+  JWT_REFRESH_SECRET: str(),
+
+  OTP_EXPIRES_IN: num({ default: 5 }),
+  JWT_EXPIRATION: str({ default: "7d" }),
+  JWT_ACCESS_EXPIRATION: str({ default: "7d" }),
+  JWT_REFRESH_EXPIRATION: str({ default: "30d" }),
 });
 
 export type Env = typeof env;

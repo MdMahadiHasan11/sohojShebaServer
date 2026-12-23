@@ -1,5 +1,6 @@
 model Patient {
   id            String  @id @default(uuid())
+  
   email         String  @unique @map("email")
   name          String  @map("name")
   profilePhoto  String? @map("profile_photo")
