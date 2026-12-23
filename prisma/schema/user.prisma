@@ -1,0 +1,30 @@
+
+
+model User {
+    id   String   @id @default(uuid())
+    // Contact & Verification
+    phoneNumber           String?   @unique
+    phoneNumberVerified   Boolean   @default(false)
+    phoneNumberVerifiedAt DateTime?
+
+    email           String?   @unique
+    emailVerified   Boolean   @default(false)
+    emailVerifiedAt DateTime?
+
+    // Credentials
+    password String?
+
+    // Security & Enterprise Flags
+    isTwoFactorEnabled  Boolean   @default(false)
+    twoFactorSecret     String?
+    isLocked            Boolean   @default(false)
+    lockUntil           DateTime?
+    failedLoginAttempts Int       @default(0)
+    isDeleted Boolean  @default(false)
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    @@index([email])
+    @@index([phoneNumber])
+    @@map("users")
+}

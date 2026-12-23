@@ -33,7 +33,7 @@ export class Database {
     });
   }
 
-  public async connect(): Promise<void> {
+  public async init(): Promise<void> {
     await this.prisma.$connect();
   }
 

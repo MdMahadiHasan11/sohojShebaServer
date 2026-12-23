@@ -1,12 +1,13 @@
 import { Server } from "http";
 import app from "./app";
 import { env } from "./core/config/env.config";
+import db from "./core/lib/prisma";
 const PORT = env.PORT || 5015;
 let server: Server | undefined;
 let isShuttingDown = false;
 
 async function initServices() {
-  // await db.init();
+  await db.init();
   console.log("Database initialized");
 }
 
