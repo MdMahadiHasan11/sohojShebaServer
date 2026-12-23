@@ -1,0 +1,25 @@
+model Payment {
+  id            String      @id @default(uuid())
+  appointmentId String      @unique @map("appointment_id")
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  amount        Float           @map("amount")
+  transactionId String          @unique @map("transaction_id")
+  gateway       PaymentGateway? @map("gateway")
+  status        PaymentStatus   @default(UNPAID) @map("status")
+
+  externalId    String? @unique @map("external_id")
+  reference     String? @map("reference")
+  gatewayData   Json?   @map("gateway_data")
+  stripeEventId String? @unique @map("stripe_event_id")
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@index([status])
+  @@index([gateway, status])
+  @@index([createdAt])
+  @@index([deletedAt])
+  @@map("payments")
+}

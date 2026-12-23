@@ -50,9 +50,28 @@ export class Database {
       return false;
     }
   }
+
+  public async withRetry<T>(
+    fn: () => Promise<T>,
+    retries = 3,
+    delay = 200,
+  ): Promise<T> {
+    let lastError: unknown;
+
+    for (let i = 0; i < retries; i++) {
+      try {
+        return await fn();
+      } catch (err) {
+        lastError = err;
+        console.warn(`⚠️ DB Query failed. Retrying... (${i + 1}/${retries})`);
+        await new Promise((r) => setTimeout(r, delay * (i + 1)));
+      }
+    }
+
+    throw lastError;
+  }
 }
 
-// Dev reload-এ নতুন pool/client তৈরি হওয়া ঠেকাতে singleton রাখা হয়েছে
 export const db = globalForDb.db ?? new Database();
 
 if (process.env.NODE_ENV !== "production") {

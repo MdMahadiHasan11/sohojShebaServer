@@ -28,6 +28,7 @@ export const env = cleanEnv(process.env, {
   DATABASE_URL: str(),
   PORT: num({ default: 5010 }),
   SERVICE_NAME:str(),
+  REDIS_URL: str(),
   // ALLOWED_ORIGINS: str(),
 });
 

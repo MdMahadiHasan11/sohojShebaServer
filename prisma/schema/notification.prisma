@@ -1,0 +1,40 @@
+enum NotificationType {
+  APPOINTMENT_BOOKED
+  APPOINTMENT_REMINDER
+  APPOINTMENT_CANCELED
+  APPOINTMENT_RESCHEDULED
+  APPOINTMENT_STARTING_SOON
+  APPOINTMENT_COMPLETED
+  PRESCRIPTION_CREATED
+  PRESCRIPTION_UPDATED
+  REVIEW_REQUEST
+  PAYMENT_SUCCESS
+  PAYMENT_FAILED
+  ADMIN_BROADCAST
+  ACCOUNT_ALERT
+}
+
+model Notification {
+  id     String @id @default(uuid())
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  type NotificationType @map("type")
+
+  title String @map("title")
+  body  String @map("body")
+  data  Json?  @map("data")
+
+  isRead Boolean   @default(false) @map("is_read")
+  readAt DateTime? @map("read_at")
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, isRead])
+  @@index([userId, isRead, deletedAt])
+  @@index([deletedAt])
+  @@map("notifications")
+}

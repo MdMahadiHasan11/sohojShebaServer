@@ -2,6 +2,8 @@ import { Server } from "http";
 import app from "./app";
 import { env } from "./core/config/env.config";
 import db from "./core/lib/prisma";
+import { redisService } from "./core/services/redis.service";
+
 const PORT = env.PORT || 5015;
 let server: Server | undefined;
 let isShuttingDown = false;
@@ -9,6 +11,7 @@ let isShuttingDown = false;
 async function initServices() {
   await db.init();
   console.log("Database initialized");
+  await redisService.healthCheck();
 }
 
 async function bootstrap() {
@@ -44,8 +47,8 @@ async function gracefulShutdown(signal: string, exitCode = 0) {
       console.log("HTTP server closed");
     }
 
-    // await Promise.all([db.disconnect()]);
-    console.log("Database and EventBus closed safely");
+    await Promise.all([db.disconnect(), redisService.disconnect()]);
+    console.log("Database and Redis closed safely");
 
     clearTimeout(shutdownTimeout);
     process.exit(exitCode);

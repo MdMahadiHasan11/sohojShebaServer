@@ -1,0 +1,17 @@
+model Admin {
+  id            String    @id @default(uuid())
+  name          String    @map("name")
+  email         String    @unique @map("email")
+  profilePhoto  String?   @map("profile_photo")
+  contactNumber String    @map("contact_number")
+  isDeleted     Boolean   @default(false) @map("is_deleted")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  user User @relation(fields: [email], references: [email], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([isDeleted])
+  @@index([deletedAt])
+  @@map("admins")
+}
