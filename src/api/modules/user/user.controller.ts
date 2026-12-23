@@ -1,11 +1,12 @@
 import { Request, Response } from "express";
 import httpStatus from "http-status";
 import pick from "../../helper/pick";
-import catchAsync from "../../shared/catchAsync";
+// import catchAsync from "../../shared/catchAsync";
 import sendResponse from "../../shared/sendResponse";
 import { IAuthUser } from "../../types/common";
 import { userService } from "./user-service";
 import { userFilterableFields } from "./user.constant";
+import catchAsync from "../../../core/shared/catchAsync";
 
 const createAdmin = catchAsync(async (req: Request, res: Response) => {
   const result = await userService.createAdmin(req);
