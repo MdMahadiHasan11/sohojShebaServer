@@ -75,6 +75,9 @@ export const env = cleanEnv(process.env, {
   GOOGLE_CALLBACK_URL: str({ default: "" }),
   GOOGLE_CLINT_ID: str({ default: "" }),
   GOOGLE_CLINT_SECRET: str({ default: "" }),
+
+  SUPER_ADMIN_PASSWORD:str(),
+  SUPER_ADMIN_EMAIL:str()
 });
 
 export type Env = typeof env;

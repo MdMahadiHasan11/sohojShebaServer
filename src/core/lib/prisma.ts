@@ -8,6 +8,7 @@ const globalForDb = globalThis as unknown as { db?: Database };
 export class Database {
   public readonly prisma: PrismaClient;
   private readonly pool: Pool;
+  private isInitialized = false;
 
   constructor() {
     const databaseUrl = process.env.DATABASE_URL;
@@ -33,6 +34,19 @@ export class Database {
     });
   }
 
+  public async init(): Promise<void> {
+    if (this.isInitialized) return;
+
+    await this.connect();
+
+    const isHealthy = await this.healthCheck();
+    if (!isHealthy) {
+      throw new Error("Database health check failed during initialization");
+    }
+
+    this.isInitialized = true;
+  }
+
   public async connect(): Promise<void> {
     await this.prisma.$connect();
   }
@@ -40,6 +54,7 @@ export class Database {
   public async disconnect(): Promise<void> {
     await this.prisma.$disconnect();
     await this.pool.end();
+    this.isInitialized = false;
   }
 
   public async healthCheck(): Promise<boolean> {

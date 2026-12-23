@@ -1,47 +1,40 @@
+import * as bcrypt from "bcryptjs";
+import { UserRole } from "@prisma/client";
+import db from "../../core/lib/prisma";
+import { env } from "../../core/config/env.config";
 
-// import * as bcrypt from 'bcryptjs';
-// import config from '../../config';
-// import prisma from '../../shared/prisma';
-// import { UserRole } from '@prisma/client';
+const seedSuperAdmin = async (): Promise<void> => {
+  const existingAdmin = await db.prisma.user.findFirst({
+    where: {
+      role: UserRole.ADMIN,
+    },
+  });
 
+  if (existingAdmin) {
+    console.log("Super admin already exists!");
+    return;
+  }
 
-// const seedSuperAdmin = async () => {
-//     try {
-//         const isExistSuperAdmin = await prisma.user.findFirst({
-//             where: {
-//                 role: UserRole.ADMIN
-//             }
-//         });
+  const saltRounds = Number(env.SALT_ROUND) || 10;
+  const plainPassword = env.SUPER_ADMIN_PASSWORD || "123456";
+  const email = env.SUPER_ADMIN_EMAIL || "admin@gmail.com";
+  const hashedPassword = await bcrypt.hash(plainPassword, saltRounds);
 
-//         if (isExistSuperAdmin) {
-//             console.log("Super admin already exists!")
-//             return;
-//         };
+  const superAdminData = await db.prisma.user.create({
+    data: {
+      email,
+      password: hashedPassword,
+      role: UserRole.ADMIN,
+      admin: {
+        create: {
+          name: "Admin",
+          contactNumber: "01234567890",
+        },
+      },
+    },
+  });
 
-//         const hashedPassword = await bcrypt.hash("123456", Number(config.salt_round))
+  console.log("Super Admin Created Successfully!", superAdminData.id);
+};
 
-//         const superAdminData = await prisma.user.create({
-//             data: {
-//                 email: "admin@gmail.com",
-//                 password: hashedPassword,
-//                 role: UserRole.ADMIN,
-//                 admin: {
-//                     create: {
-//                         name: "Admin",
-//                         contactNumber: "01234567890"
-//                     }
-//                 }
-//             }
-//         });
-
-//         console.log("Super Admin Created Successfully!", superAdminData);
-//     }
-//     catch (err) {
-//         console.error(err);
-//     }
-//     finally {
-//         await prisma.$disconnect();
-//     }
-// };
-
-// export default seedSuperAdmin;
+export default seedSuperAdmin;

@@ -1,16 +1,29 @@
 import { Server } from "http";
 import app from "./app";
 import { env } from "./core/config/env.config";
-const PORT = env.PORT || 5015;
+import db from "./core/lib/prisma";
+import seedSuperAdmin from "./api/helper/seed";
+
+const PORT = Number(env.PORT) || 5015;
+const SHUTDOWN_TIMEOUT_MS = 10_000;
+
 let server: Server | undefined;
 let isShuttingDown = false;
 
-async function initServices() {
-  // await db.init();
+async function initServices(): Promise<void> {
+  await db.init();
   console.log("Database initialized");
+
+  try {
+    console.log("Seeding super admin...");
+    await seedSuperAdmin();
+    console.log("Super admin seed completed");
+  } catch (err) {
+    console.error("Super admin seeding failed:", err);
+  }
 }
 
-async function bootstrap() {
+async function bootstrap(): Promise<void> {
   try {
     console.log(`${env.NODE_ENV} starting...`);
     await initServices();
@@ -18,13 +31,18 @@ async function bootstrap() {
     server = app.listen(PORT, () => {
       console.log(`${env.SERVICE_NAME} running on http://localhost:${PORT}`);
     });
+
+    server.on("error", (err) => {
+      console.error("HTTP server error:", err);
+      gracefulShutdown("serverError", 1);
+    });
   } catch (err) {
     console.error(`Failed to start ${env.SERVICE_NAME}:`, err);
     process.exit(1);
   }
 }
 
-async function gracefulShutdown(signal: string, exitCode = 0) {
+async function gracefulShutdown(signal: string, exitCode = 0): Promise<void> {
   if (isShuttingDown) return;
   isShuttingDown = true;
 
@@ -33,7 +51,9 @@ async function gracefulShutdown(signal: string, exitCode = 0) {
   const shutdownTimeout = setTimeout(() => {
     console.error("Graceful shutdown timed out. Force exiting.");
     process.exit(1);
-  }, 10000);
+  }, SHUTDOWN_TIMEOUT_MS);
+
+  shutdownTimeout.unref();
 
   try {
     if (server) {
@@ -43,8 +63,8 @@ async function gracefulShutdown(signal: string, exitCode = 0) {
       console.log("HTTP server closed");
     }
 
-    // await Promise.all([db.disconnect()]);
-    console.log("Database and EventBus closed safely");
+    await db.disconnect();
+    console.log("Database closed safely");
 
     clearTimeout(shutdownTimeout);
     process.exit(exitCode);
@@ -55,17 +75,22 @@ async function gracefulShutdown(signal: string, exitCode = 0) {
   }
 }
 
-process.on("SIGTERM", () => gracefulShutdown("SIGTERM", 0));
-process.on("SIGINT", () => gracefulShutdown("SIGINT", 0));
+process.on("SIGTERM", () => {
+  void gracefulShutdown("SIGTERM", 0);
+});
 
-process.on("unhandledRejection", (reason, promise) => {
-  console.error("Unhandled Rejection at:", promise, "reason:", reason);
-  gracefulShutdown("unhandledRejection", 1);
+process.on("SIGINT", () => {
+  void gracefulShutdown("SIGINT", 0);
+});
+
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled Rejection:", reason);
+  void gracefulShutdown("unhandledRejection", 1);
 });
 
 process.on("uncaughtException", (err) => {
   console.error("Uncaught Exception:", err);
-  gracefulShutdown("uncaughtException", 1);
+  void gracefulShutdown("uncaughtException", 1);
 });
 
-bootstrap();
+void bootstrap();

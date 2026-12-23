@@ -88,48 +88,6 @@ model AuthProvider {
   @@map("auth_providers")
 }
 
-model Admin {
-  id            String   @id @default(uuid())
-  name          String
-  email         String   @unique
-  profilePhoto  String?
-  contactNumber String
-  isDeleted     Boolean  @default(false)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  user User @relation(fields: [email], references: [email])
-
-  @@map("admins")
-}
-
-model Doctor {
-  id                  String              @id @default(uuid())
-  name                String
-  email               String              @unique
-  profilePhoto        String?
-  contactNumber       String
-  address             String?
-  registrationNumber  String
-  experience          Int                 @default(0)
-  gender              Gender
-  appointmentFee      Int
-  qualification       String
-  currentWorkingPlace String
-  designation         String
-  isDeleted           Boolean             @default(false)
-  averageRating       Float               @default(0.0)
-  createdAt           DateTime            @default(now())
-  updatedAt           DateTime            @updatedAt
-  user                User                @relation(fields: [email], references: [email])
-  doctorSpecialties   DoctorSpecialties[]
-  doctorSchedules     DoctorSchedules[]
-  appointment         Appointment[]
-  prescription        Prescription[]
-  review              Review[]
-
-  @@map("doctors")
-}
 
 model Patient {
   id            String   @id @unique @default(uuid())
