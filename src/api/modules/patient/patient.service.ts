@@ -1,10 +1,9 @@
 import { Patient, Prisma, UserStatus } from "@prisma/client";
 import { paginationHelper } from "../../helper/paginationHelper";
-// import { prisma } from "../../shared/prisma";
-import { IPaginationOptions } from "../../types/pagination";
 import { patientSearchableFields } from "./patient.constant";
 import { IPatientFilterRequest, IPatientUpdate } from "./patient.interface";
-import prisma from "../../../shared/prisma";
+import { IPaginationOptions } from "../../../core/types/pagination";
+import db from "../../../core/lib/prisma";
 
 const getAllFromDB = async (
   filters: IPatientFilterRequest,
@@ -62,7 +61,7 @@ const getAllFromDB = async (
       },
     };
 
-  const result = await prisma.patient.findMany({
+  const result = await db.prisma.patient.findMany({
     where: whereConditions,
     skip,
     take: limit,
@@ -75,7 +74,7 @@ const getAllFromDB = async (
     include: includeClause,
   });
 
-  const total = await prisma.patient.count({
+  const total = await db.prisma.patient.count({
     where: whereConditions,
   });
 
@@ -90,7 +89,7 @@ const getAllFromDB = async (
 };
 
 const getByIdFromDB = async (id: string): Promise<Patient | null> => {
-  const result = await prisma.patient.findUnique({
+  const result = await db.prisma.patient.findUnique({
     where: {
       id,
       isDeleted: false,
@@ -107,14 +106,14 @@ const updateIntoDB = async (id: string, payload: Partial<IPatientUpdate>): Promi
 
   const { patientHealthData, medicalReport, ...patientData } = payload;
 
-  const patientInfo = await prisma.patient.findUniqueOrThrow({
+  const patientInfo = await db.prisma.patient.findUniqueOrThrow({
     where: {
       id,
       isDeleted: false
     }
   });
 
-  await prisma.$transaction(async (transactionClient) => {
+  await db.prisma.$transaction(async (transactionClient) => {
     //update patient data
     await transactionClient.patient.update({
       where: {
@@ -146,7 +145,7 @@ const updateIntoDB = async (id: string, payload: Partial<IPatientUpdate>): Promi
   })
 
 
-  const responseData = await prisma.patient.findUnique({
+  const responseData = await db.prisma.patient.findUnique({
     where: {
       id: patientInfo.id
     },
@@ -161,7 +160,7 @@ const updateIntoDB = async (id: string, payload: Partial<IPatientUpdate>): Promi
 
 
 const deleteFromDB = async (id: string): Promise<Patient | null> => {
-  const result = await prisma.$transaction(async (tx) => {
+  const result = await db.prisma.$transaction(async (tx) => {
     // delete medical report
     await tx.medicalReport.deleteMany({
       where: {
@@ -195,7 +194,7 @@ const deleteFromDB = async (id: string): Promise<Patient | null> => {
 };
 
 const softDelete = async (id: string): Promise<Patient | null> => {
-  return await prisma.$transaction(async transactionClient => {
+  return await db.prisma.$transaction(async transactionClient => {
     const deletedPatient = await transactionClient.patient.update({
       where: { id },
       data: {

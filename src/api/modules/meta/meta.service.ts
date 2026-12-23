@@ -1,8 +1,8 @@
 
 import { PaymentStatus, UserRole } from "@prisma/client";
-import { IAuthUser } from "../../types/common";
-import prisma from "../../../shared/prisma";
-
+import { IAuthUser } from "../../../core/types/common";
+import db from "../../../core/lib/prisma";
+ 
 const fetchDashboardMetaData = async (user: IAuthUser) => {
     let metaData;
     switch (user?.role) {
@@ -26,13 +26,13 @@ const fetchDashboardMetaData = async (user: IAuthUser) => {
 };
 
 const getSuperAdminMetaData = async () => {
-    const appointmentCount = await prisma.appointment.count();
-    const patientCount = await prisma.patient.count();
-    const doctorCount = await prisma.doctor.count();
-    const adminCount = await prisma.admin.count();
-    const paymentCount = await prisma.payment.count();
+    const appointmentCount = await db.prisma.appointment.count();
+    const patientCount = await db.prisma.patient.count();
+    const doctorCount = await db.prisma.doctor.count();
+    const adminCount = await db.prisma.admin.count();
+    const paymentCount = await db.prisma.payment.count();
 
-    const totalRevenue = await prisma.payment.aggregate({
+    const totalRevenue = await db.prisma.payment.aggregate({
         _sum: { amount: true },
         where: {
             status: PaymentStatus.PAID
@@ -46,12 +46,12 @@ const getSuperAdminMetaData = async () => {
 }
 
 const getAdminMetaData = async () => {
-    const appointmentCount = await prisma.appointment.count();
-    const patientCount = await prisma.patient.count();
-    const doctorCount = await prisma.doctor.count();
-    const paymentCount = await prisma.payment.count();
+    const appointmentCount = await db.prisma.appointment.count();
+    const patientCount = await db.prisma.patient.count();
+    const doctorCount = await db.prisma.doctor.count();
+    const paymentCount = await db.prisma.payment.count();
 
-    const totalRevenue = await prisma.payment.aggregate({
+    const totalRevenue = await db.prisma.payment.aggregate({
         _sum: { amount: true },
         where: {
             status: PaymentStatus.PAID
@@ -65,32 +65,32 @@ const getAdminMetaData = async () => {
 }
 
 const getDoctorMetaData = async (user: IAuthUser) => {
-    const doctorData = await prisma.doctor.findUniqueOrThrow({
+    const doctorData = await db.prisma.doctor.findUniqueOrThrow({
         where: {
             email: user?.email
         }
     });
 
-    const appointmentCount = await prisma.appointment.count({
+    const appointmentCount = await db.prisma.appointment.count({
         where: {
             doctorId: doctorData.id
         }
     });
 
-    const patientCount = await prisma.appointment.groupBy({
+    const patientCount = await db.prisma.appointment.groupBy({
         by: ['patientId'],
         _count: {
             id: true
         }
     });
 
-    const reviewCount = await prisma.review.count({
+    const reviewCount = await db.prisma.review.count({
         where: {
             doctorId: doctorData.id
         }
     });
 
-    const totalRevenue = await prisma.payment.aggregate({
+    const totalRevenue = await db.prisma.payment.aggregate({
         _sum: {
             amount: true
         },
@@ -102,7 +102,7 @@ const getDoctorMetaData = async (user: IAuthUser) => {
         }
     });
 
-    const appointmentStatusDistribution = await prisma.appointment.groupBy({
+    const appointmentStatusDistribution = await db.prisma.appointment.groupBy({
         by: ['status'],
         _count: { id: true },
         where: {
@@ -125,31 +125,31 @@ const getDoctorMetaData = async (user: IAuthUser) => {
 }
 
 const getPatientMetaData = async (user: IAuthUser) => {
-    const patientData = await prisma.patient.findUniqueOrThrow({
+    const patientData = await db.prisma.patient.findUniqueOrThrow({
         where: {
             email: user?.email
         }
     });
 
-    const appointmentCount = await prisma.appointment.count({
+    const appointmentCount = await db.prisma.appointment.count({
         where: {
             patientId: patientData.id
         }
     });
 
-    const prescriptionCount = await prisma.prescription.count({
+    const prescriptionCount = await db.prisma.prescription.count({
         where: {
             patientId: patientData.id
         }
     });
 
-    const reviewCount = await prisma.review.count({
+    const reviewCount = await db.prisma.review.count({
         where: {
             patientId: patientData.id
         }
     });
 
-    const appointmentStatusDistribution = await prisma.appointment.groupBy({
+    const appointmentStatusDistribution = await db.prisma.appointment.groupBy({
         by: ['status'],
         _count: { id: true },
         where: {
@@ -171,7 +171,7 @@ const getPatientMetaData = async (user: IAuthUser) => {
 }
 
 const getBarChartData = async () => {
-    const appointmentCountByMonth: { month: Date, count: bigint }[] = await prisma.$queryRaw`
+    const appointmentCountByMonth: { month: Date, count: bigint }[] = await db.prisma.$queryRaw`
         SELECT DATE_TRUNC('month', "createdAt") AS month,
         CAST(COUNT(*) AS INTEGER) AS count
         FROM "appointments"
@@ -183,7 +183,7 @@ const getBarChartData = async () => {
 };
 
 const getPieChartData = async () => {
-    const appointmentStatusDistribution = await prisma.appointment.groupBy({
+    const appointmentStatusDistribution = await db.prisma.appointment.groupBy({
         by: ['status'],
         _count: { id: true }
     });

@@ -1,10 +1,10 @@
 import { Request, Response } from "express";
-import catchAsync from "../../shared/catchAsync";
-import sendResponse from "../../shared/sendResponse";
 import { ScheduleService } from "./schedule.service";
 import pick from "../../helper/pick";
 import httpStatus from "http-status";
-import { IAuthUser } from "../../types/common";
+import catchAsync from "../../../core/shared/catchAsync";
+import sendResponse from "../../../core/shared/sendResponse";
+import { IAuthUser } from "../../../core/types/common";
 const insertIntoDB = catchAsync(async (req: Request, res: Response) => {
     const result = await ScheduleService.inserIntoDB(req.body);
 

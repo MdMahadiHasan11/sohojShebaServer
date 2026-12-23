@@ -1,13 +1,12 @@
 import { PaymentGateway, PaymentStatus } from "@prisma/client";
 import Stripe from "stripe";
-import prisma from "../../../shared/prisma";
 import { fileUploader } from "../../helper/fileUploader";
 import { generatePdf, IInvoiceData } from "../../utils/invoice";
 import { sendEmail } from "../../utils/sendEmail";
+import db from "../../../core/lib/prisma";
 
 const handleStripeWebhookEvent = async (event: Stripe.Event) => {
-  // Check if event has already been processed (idempotency)
-  const existingPayment = await prisma.payment.findFirst({
+  const existingPayment = await db.prisma.payment.findFirst({
     where: {
       stripeEventId: event.id,
     },
@@ -31,7 +30,7 @@ const handleStripeWebhookEvent = async (event: Stripe.Event) => {
       }
 
       // Verify appointment exists
-      const appointment = await prisma.appointment.findUnique({
+      const appointment = await db.prisma.appointment.findUnique({
         where: { id: appointmentId },
       });
 
@@ -42,7 +41,7 @@ const handleStripeWebhookEvent = async (event: Stripe.Event) => {
         return { message: "Appointment not found" };
       }
 
-      await prisma.$transaction(async (tx) => {
+      await db.prisma.$transaction(async (tx) => {
         await tx.appointment.update({
           where: {
             id: appointmentId,
@@ -108,7 +107,7 @@ const confirmPayment = async (
   gateway: PaymentGateway,
   gatewayPayload: any,
 ) => {
-  return prisma.$transaction(async (tx) => {
+  return db.prisma.$transaction(async (tx) => {
     const payment = await tx.payment.findUnique({
       where: { transactionId },
       include: { appointment: true },

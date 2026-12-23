@@ -1,9 +1,9 @@
 import { Request, Response } from "express";
 import { MetaService } from "./meta.service";
 import httpStatus from "http-status";
-import catchAsync from "../../shared/catchAsync";
-import { IAuthUser} from "../../types/common";
-import sendResponse from "../../shared/sendResponse";
+import catchAsync from "../../../core/shared/catchAsync";
+import { IAuthUser } from "../../../core/types/common";
+import sendResponse from "../../../core/shared/sendResponse";
 
 
 const fetchDashboardMetaData = catchAsync(async (req: Request , res: Response) => {

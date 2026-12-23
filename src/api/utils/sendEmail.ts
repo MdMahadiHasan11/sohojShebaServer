@@ -4,17 +4,17 @@
 import ejs from "ejs";
 import nodemailer from "nodemailer";
 import path from "path";
-import config from "../../config";
+import { env } from "../../core/config/env.config";
 
 const transporter = nodemailer.createTransport({
   //     // port: envVars.EMAIL_SENDER.SMTP_PORT,
   secure: false,
   auth: {
-    user: config.emailSender.smtp_user as string,
-    pass: config.emailSender.smtp_pass as string,
+    user: env.SMTP_USER as string,
+    pass: env.SMTP_PASS as string,
   },
-  port: Number(config.emailSender.smtp_port),
-  host: config.emailSender.smtp_host,
+  port: Number(env.SMTP_PORT),
+  host: env.SMTP_HOST,
 });
 
 interface SendEmailOptions {
@@ -41,7 +41,7 @@ export const sendEmail = async ({
     const templatePath = path.join(__dirname, `templates/${templateName}.ejs`);
     const html = await ejs.renderFile(templatePath, templateData);
     const info = await transporter.sendMail({
-      from: config.emailSender.smtp_from as string,
+      from: env.SMTP_FROM as string,
       to: to,
       subject: subject,
       html: html,

@@ -1,15 +1,14 @@
 
 import httpStatus from "http-status";
-import { IAuthUser } from "../../types/common";
 import { AppointmentStatus, Prescription, Prisma } from "@prisma/client";
-// import { prisma } from "../../shared/prisma";
 import ApiError from "../../errors/ApiError";
-import { IPaginationOptions } from "../../types/pagination";
 import { paginationHelper } from "../../helper/paginationHelper";
-import prisma from "../../../shared/prisma";
+import { IAuthUser } from "../../../core/types/common";
+import db from "../../../core/lib/prisma";
+import { IPaginationOptions } from "../../../core/types/pagination";
 
 const insertIntoDB = async (user: IAuthUser, payload: Partial<Prescription>) => {
-    const appointmentData = await prisma.appointment.findUniqueOrThrow({
+    const appointmentData = await db.prisma.appointment.findUniqueOrThrow({
         where: {
             id: payload.appointmentId,
             status: AppointmentStatus.COMPLETED,
@@ -24,7 +23,7 @@ const insertIntoDB = async (user: IAuthUser, payload: Partial<Prescription>) => 
         throw new ApiError(httpStatus.BAD_REQUEST, "This is not your appointment!")
     };
 
-    const result = await prisma.prescription.create({
+    const result = await db.prisma.prescription.create({
         data: {
             appointmentId: appointmentData.id,
             doctorId: appointmentData.doctorId,
@@ -44,7 +43,7 @@ const insertIntoDB = async (user: IAuthUser, payload: Partial<Prescription>) => 
 const patientPrescription = async (user: IAuthUser, options: IPaginationOptions) => {
     const { limit, page, skip } = paginationHelper.calculatePagination(options);
 
-    const result = await prisma.prescription.findMany({
+    const result = await db.prisma.prescription.findMany({
         where: {
             patient: {
                 email: user?.email
@@ -62,7 +61,7 @@ const patientPrescription = async (user: IAuthUser, options: IPaginationOptions)
         }
     });
 
-    const total = await prisma.prescription.count({
+    const total = await db.prisma.prescription.count({
         where: {
             patient: {
                 email: user?.email
@@ -107,7 +106,7 @@ const getAllFromDB = async (
     const whereConditions: Prisma.PrescriptionWhereInput =
         andConditions.length > 0 ? { AND: andConditions } : {};
 
-    const result = await prisma.prescription.findMany({
+    const result = await db.prisma.prescription.findMany({
         where: whereConditions,
         skip,
         take: limit,
@@ -123,7 +122,7 @@ const getAllFromDB = async (
             appointment: true,
         },
     });
-    const total = await prisma.prescription.count({
+    const total = await db.prisma.prescription.count({
         where: whereConditions,
     });
 

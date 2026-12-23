@@ -2,10 +2,10 @@ import { Request, Response } from 'express';
 import httpStatus from 'http-status';
 import { PrescriptionService } from './prescription.service';
 import { prescriptionFilterableFields } from './prescription.constants';
-import catchAsync from '../../shared/catchAsync';
-import { IAuthUser } from '../../types/common';
-import sendResponse from '../../shared/sendResponse';
 import pick from '../../helper/pick';
+import catchAsync from '../../../core/shared/catchAsync';
+import { IAuthUser } from '../../../core/types/common';
+import sendResponse from '../../../core/shared/sendResponse';
 
 const insertIntoDB = catchAsync(async (req: Request , res: Response) => {
     const user = req.user;

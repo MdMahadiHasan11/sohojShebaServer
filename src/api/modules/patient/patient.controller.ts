@@ -1,10 +1,10 @@
 import { Request, Response } from 'express';
 import httpStatus from 'http-status';
-import catchAsync from '../../shared/catchAsync';
 import { patientFilterableFields } from './patient.constant';
 import pick from '../../helper/pick';
 import { PatientService } from './patient.service';
-import sendResponse from '../../shared/sendResponse';
+import catchAsync from '../../../core/shared/catchAsync';
+import sendResponse from '../../../core/shared/sendResponse';
 
 
 const getAllFromDB = catchAsync(async (req: Request, res: Response) => {

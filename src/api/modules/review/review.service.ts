@@ -1,19 +1,19 @@
 import httpStatus from "http-status";
 
 import ApiError from "../../errors/ApiError";
-import { IAuthUser } from "../../types/common";
-import { IPaginationOptions } from "../../types/pagination";
 import { paginationHelper } from "../../helper/paginationHelper";
-import prisma from "../../../shared/prisma";
 import { PaymentStatus, Prisma } from "@prisma/client";
+import { IAuthUser } from "../../../core/types/common";
+import db from "../../../core/lib/prisma";
+import { IPaginationOptions } from "../../../core/types/pagination";
 const insertIntoDB = async (user: IAuthUser, payload: any) => {
-    const patientData = await prisma.patient.findUniqueOrThrow({
+    const patientData = await db.prisma.patient.findUniqueOrThrow({
         where: {
             email: user?.email
         }
     });
 
-    const appointmentData = await prisma.appointment.findUniqueOrThrow({
+    const appointmentData = await db.prisma.appointment.findUniqueOrThrow({
         where: {
             id: payload.appointmentId
         }
@@ -30,7 +30,7 @@ const insertIntoDB = async (user: IAuthUser, payload: any) => {
         throw new ApiError(httpStatus.BAD_REQUEST, "This is not your appointment!")
     }
 
-    return await prisma.$transaction(async (tx) => {
+    return await db.prisma.$transaction(async (tx) => {
         const result = await tx.review.create({
             data: {
                 appointmentId: appointmentData.id,
@@ -87,7 +87,7 @@ const getAllFromDB = async (
     const whereConditions: Prisma.ReviewWhereInput =
         andConditions.length > 0 ? { AND: andConditions } : {};
 
-    const result = await prisma.review.findMany({
+    const result = await db.prisma.review.findMany({
         where: whereConditions,
         skip,
         take: limit,
@@ -103,7 +103,7 @@ const getAllFromDB = async (
             appointment: true,
         },
     });
-    const total = await prisma.review.count({
+    const total = await db.prisma.review.count({
         where: whereConditions,
     });
 

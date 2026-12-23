@@ -6,6 +6,7 @@ import { IDoctorScheduleFilterRequest } from "./doctorSchedule.interface";
 import db from "../../../core/lib/prisma";
 import { IPaginationOptions } from "../../../core/types/pagination";
 import { IAuthUser } from "../../../core/types/common";
+import { DateTimeUtils } from "../../utils/common/date-time-utils";
 
 const insertIntoDB = async (
   user: any,

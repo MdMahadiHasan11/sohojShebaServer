@@ -2,12 +2,12 @@ import { addMinutes, addHours, format } from "date-fns";
 import { IOptions, paginationHelper } from "../../helper/paginationHelper";
 import { Prisma, Schedule } from "@prisma/client";
 import { IFilterRequest, ISchedule } from "./schedule.interface";
-import { IPaginationOptions } from "../../types/pagination";
-import { IAuthUser } from "../../types/common";
-import prisma from "../../../shared/prisma";
 import ApiError from "../../errors/ApiError";
 import httpStatus from "http-status";
 import { DateTimeUtils } from "../../utils/common/date-time-utils";
+import db from "../../../core/lib/prisma";
+import { IPaginationOptions } from "../../../core/types/pagination";
+import { IAuthUser } from "../../../core/types/common";
 
 const convertDateTime = async (date: Date) => {
   const offset = date.getTimezoneOffset() * 60000;
@@ -60,7 +60,7 @@ const inserIntoDB = async (payload: ISchedule): Promise<Schedule[]> => {
         endDateTime: e,
       };
 
-      const existingSchedule = await prisma.schedule.findFirst({
+      const existingSchedule = await db.prisma.schedule.findFirst({
         where: {
           startDateTime: scheduleData.startDateTime,
           endDateTime: scheduleData.endDateTime,
@@ -68,7 +68,7 @@ const inserIntoDB = async (payload: ISchedule): Promise<Schedule[]> => {
       });
 
       if (!existingSchedule) {
-        const result = await prisma.schedule.create({
+        const result = await db.prisma.schedule.create({
           data: scheduleData,
         });
         schedules.push(result);
@@ -145,7 +145,7 @@ const getAllFromDB = async (
     ? { AND: andConditions }
     : {};
 
-  const result = await prisma.schedule.findMany({
+  const result = await db.prisma.schedule.findMany({
     where: whereConditions,
     skip,
     take: limit,
@@ -154,7 +154,7 @@ const getAllFromDB = async (
     },
   });
 
-  const total = await prisma.schedule.count({
+  const total = await db.prisma.schedule.count({
     where: whereConditions,
   });
 
@@ -212,7 +212,7 @@ const getAllDoctorScheduleFromDB = async (
   }
 
   // Find doctor
-  const doctor = await prisma.doctor.findFirst({
+  const doctor = await db.prisma.doctor.findFirst({
     where: { email: user?.email },
     select: { id: true },
   });
@@ -243,8 +243,8 @@ const getAllDoctorScheduleFromDB = async (
     andConditions.length > 0 ? { AND: andConditions } : {};
 
   // Query
-  const [result, total] = await prisma.$transaction([
-    prisma.schedule.findMany({
+  const [result, total] = await db.prisma.$transaction([
+    db.prisma.schedule.findMany({
       where: whereConditions,
       include: {
         doctorSchedules: {
@@ -259,7 +259,7 @@ const getAllDoctorScheduleFromDB = async (
       skip,
       take: limit,
     }),
-    prisma.schedule.count({
+    db.prisma.schedule.count({
       where: whereConditions,
     }),
   ]);
@@ -283,7 +283,7 @@ const getAllDoctorScheduleFromDB = async (
   };
 };
 const getByIdFromDB = async (id: string): Promise<Schedule | null> => {
-  const result = await prisma.schedule.findUnique({
+  const result = await db.prisma.schedule.findUnique({
     where: {
       id,
     },
@@ -293,7 +293,7 @@ const getByIdFromDB = async (id: string): Promise<Schedule | null> => {
 };
 
 const deleteFromDB = async (id: string): Promise<Schedule> => {
-  const result = await prisma.schedule.delete({
+  const result = await db.prisma.schedule.delete({
     where: {
       id,
     },
