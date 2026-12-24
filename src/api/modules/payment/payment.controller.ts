@@ -50,6 +50,8 @@ const handleStripeWebhookEvent = catchAsync(
 
 const sslSuccess = catchAsync(async (req: Request, res: Response) => {
   const { val_id, tran_id } = req.query;
+  const ssldata=req.query
+  console.log("-------------------ssl--------------",ssldata);
 
   if (!tran_id || !val_id) {
     return res.redirect(
