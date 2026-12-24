@@ -30,7 +30,7 @@ const convertExpiresInToMilliseconds = (expiresIn: string): number => {
     case "s":
       return value * 1000;
     default:
-      return 1000 * 60 * 60; 
+      return 1000 * 60 * 60;
   }
 };
 
@@ -57,7 +57,7 @@ const loginUser = catchAsync(async (req: Request, res: Response) => {
   } else if (accessTokenUnit === "s") {
     accessTokenMaxAge = accessTokenValue * 1000;
   } else {
-    accessTokenMaxAge = 1000 * 60 * 60
+    accessTokenMaxAge = 1000 * 60 * 60;
   }
 
   // convert refreshTokenExpiresIn to milliseconds
@@ -133,7 +133,7 @@ const googleCallBack = catchAsync(async (req: Request, res: Response) => {
       role: userData.role,
     },
     env.JWT_SECRET as Secret,
-    env.EXPIRES_IN as string,
+    accessTokenExpiresIn,
   );
 
   const refreshToken = jwtHelpers.generateToken(
@@ -142,22 +142,29 @@ const googleCallBack = catchAsync(async (req: Request, res: Response) => {
       role: userData.role,
     },
     env.REFRESH_TOKEN_SECRET as Secret,
-    env.REFRESH_TOKEN_EXPIRES_IN as string,
+    refreshTokenExpiresIn,
   );
+
   res.cookie("accessToken", accessToken, {
     secure: true,
     httpOnly: true,
     sameSite: "none",
+    path: "/",
     maxAge: accessTokenMaxAge,
   });
+
   res.cookie("refreshToken", refreshToken, {
     secure: true,
     httpOnly: true,
     sameSite: "none",
+    path: "/",
     maxAge: refreshTokenMaxAge,
   });
 
-  res.redirect(`${env.FRONTEND_URL}/${redirectTo}`);
+  const frontendUrl = (env.FRONTEND_URL || "").replace(/\/+$/, "");
+  const finalPath = redirectTo || "dashboard";
+
+  res.redirect(`${frontendUrl}/${finalPath}`);
 });
 
 const refreshToken = catchAsync(async (req: Request, res: Response) => {

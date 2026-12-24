@@ -14,6 +14,7 @@ import "./core/config/passport";
 import passport from "passport";
 
 const app: Application = express();
+app.set("trust proxy", 1);
 app.use(passport.initialize());
 app.use(cookieParser());
 app.post(
