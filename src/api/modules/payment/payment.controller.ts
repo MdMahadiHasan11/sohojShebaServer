@@ -49,32 +49,39 @@ const handleStripeWebhookEvent = catchAsync(
 );
 
 const sslSuccess = catchAsync(async (req: Request, res: Response) => {
-  const { val_id, tran_id } = req.query;
-  const ssldata=req.query
-  console.log("-------------------ssl--------------",ssldata);
+  const source = { ...req.query, ...req.body } as Record<string, unknown>;
+  const tran_id =
+    typeof source.tran_id === "string" ? source.tran_id : undefined;
+  const val_id = typeof source.val_id === "string" ? source.val_id : undefined;
+
+  console.log("-------------------ssl query--------------", req.query);
+  console.log("-------------------ssl body---------------", req.body);
 
   if (!tran_id || !val_id) {
     return res.redirect(
+      303,
       `${env.SSL_FAIL_FRONTEND_URL}?error=missing_tran_id`,
     );
   }
 
-  const validation = await validateSslPayment(val_id as string);
+  const validation = await validateSslPayment(val_id);
 
   if (!validation.valid) {
     return res.redirect(
+      303,
       `${env.SSL_FAIL_FRONTEND_URL}?error=invalid_payment`,
     );
   }
 
   await PaymentService.confirmPayment(
-    tran_id as string,
+    tran_id,
     PaymentGateway.SSLCOMMERZ,
     validation.data,
   );
 
-  res.redirect(
-    `${env.SSL_SUCCESS_FRONTEND_URL}?tran_id=${tran_id}&hasan=`,
+  return res.redirect(
+    303,
+    `${env.SSL_SUCCESS_FRONTEND_URL}?tran_id=${encodeURIComponent(tran_id)}`,
   );
 });
 
