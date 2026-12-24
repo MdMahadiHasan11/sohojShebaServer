@@ -63,7 +63,7 @@ app.get("/", (_req: Request, res: Response) => {
   res.send({
     message: `${env.SERVICE_NAME} Server is running..`,
     environment: env.NODE_ENV,
-    uptime: process.uptime().toFixed(2) + " sec",
+    // uptime: process.uptime().toFixed(2) + " sec",
     timeStamp: new Date().toISOString(),
   });
 });
