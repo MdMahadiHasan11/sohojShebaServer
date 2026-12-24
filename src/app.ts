@@ -24,7 +24,7 @@ app.post(
 
 const allowedOrigins = [
   "http://localhost:3000",
-  "https://edoccarebd.vercel.app",
+  "https://sohoj-sheba-rust.vercel.app",
   "https://securepay.sslcommerz.com",
   "https://sandbox.sslcommerz.com",
 ];
