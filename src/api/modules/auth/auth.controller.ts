@@ -145,12 +145,15 @@ const googleCallBack = catchAsync(async (req: Request, res: Response) => {
     refreshTokenExpiresIn,
   );
 
+  const cookieDomain = env.COOKIE_DOMAIN || undefined;
+
   res.cookie("accessToken", accessToken, {
     secure: true,
     httpOnly: true,
     sameSite: "none",
     path: "/",
     maxAge: accessTokenMaxAge,
+    ...(cookieDomain ? { domain: cookieDomain } : {}),
   });
 
   res.cookie("refreshToken", refreshToken, {
@@ -159,12 +162,23 @@ const googleCallBack = catchAsync(async (req: Request, res: Response) => {
     sameSite: "none",
     path: "/",
     maxAge: refreshTokenMaxAge,
+    ...(cookieDomain ? { domain: cookieDomain } : {}),
   });
 
   const frontendUrl = (env.FRONTEND_URL || "").replace(/\/+$/, "");
   const finalPath = redirectTo || "dashboard";
 
-  res.redirect(`${frontendUrl}/${finalPath}`);
+  const useQueryFallback = !cookieDomain;
+
+  if (useQueryFallback) {
+    const callbackUrl = new URL(`${frontendUrl}/login`);
+    callbackUrl.searchParams.set("accessToken", accessToken);
+    callbackUrl.searchParams.set("refreshToken", refreshToken);
+    callbackUrl.searchParams.set("redirectTo", finalPath);
+    return res.redirect(callbackUrl.toString());
+  }
+
+  return res.redirect(`${frontendUrl}/${finalPath}`);
 });
 
 const refreshToken = catchAsync(async (req: Request, res: Response) => {

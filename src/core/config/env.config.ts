@@ -77,7 +77,10 @@ export const env = cleanEnv(process.env, {
   GOOGLE_CLINT_SECRET: str({ default: "" }),
 
   SUPER_ADMIN_PASSWORD:str(),
-  SUPER_ADMIN_EMAIL:str()
+  SUPER_ADMIN_EMAIL:str(),
+
+  COOKIE_DOMAIN: str({ default: undefined }),
+
 });
 
 export type Env = typeof env;
